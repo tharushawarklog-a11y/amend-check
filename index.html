@@ -13,26 +13,33 @@
   <script src="https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.6.0/mammoth.browser.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
   <script>
+    // Safely configure PDF.js worker URL when available
     try {
       if (window.pdfjsLib && window.pdfjsLib.GlobalWorkerOptions) {
-        window.pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+        window.pdfjsLib.GlobalWorkerOptions.workerSrc =
+          'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
       }
     } catch (err) {
-      console.warn('PDF.js worker initialization warning:', err);
+      console.warn('PDF.js worker configuration warning:', err);
     }
 
-    if (window.tailwind) {
-      tailwind.config = {
-        darkMode: 'class',
-        theme: {
-          extend: {
-            fontFamily: {
-              sans: ['Inter', 'sans-serif'],
-              mono: ['JetBrains Mono', 'monospace'],
+    // Configure Tailwind CSS dark mode and font families
+    try {
+      if (window.tailwind) {
+        tailwind.config = {
+          darkMode: 'class',
+          theme: {
+            extend: {
+              fontFamily: {
+                sans: ['Inter', 'sans-serif'],
+                mono: ['JetBrains Mono', 'monospace'],
+              },
             },
           },
-        },
-      };
+        };
+      }
+    } catch (err) {
+      console.warn('Tailwind config warning:', err);
     }
   </script>
   <style>
@@ -40,8 +47,14 @@
     ::-webkit-scrollbar-track { background: #090d16; }
     ::-webkit-scrollbar-thumb { background: #263244; border-radius: 9999px; }
     ::-webkit-scrollbar-thumb:hover { background: #3b4c66; }
-    .ws-dot { color: #38bdf8; font-weight: 700; opacity: 0.9; }
-    .diff-err { background-color: rgba(244, 63, 94, 0.28); border-bottom: 2px solid #f43f5e; color: #fecdd3; padding: 0 2px; border-radius: 3px; }
+    .ws-dot { color: #38bdf8; font-weight: 700; opacity: 0.92; }
+    .diff-err {
+      background-color: rgba(244, 63, 94, 0.28);
+      border-bottom: 2px solid #f43f5e;
+      color: #fecdd3;
+      padding: 0 2px;
+      border-radius: 3px;
+    }
     .sync-ambient-modal {
       background: linear-gradient(180deg, rgba(6, 22, 34, 0.98) 0%, rgba(7, 13, 24, 0.99) 100%);
       border: 1.5px solid rgba(34, 211, 238, 0.72);
@@ -62,11 +75,79 @@
     @media print {
       body * { visibility: hidden; }
       #printArea, #printArea * { visibility: visible; }
-      #printArea { position: absolute; left: 0; top: 0; width: 100%; background: white; color: black; padding: 24px; }
+      #printArea {
+        position: absolute;
+        left: 0;
+        top: 0;
+        width: 100%;
+        background: white;
+        color: black;
+        padding: 24px;
+      }
     }
   </style>
 </head>
 <body class="bg-slate-950 text-slate-100 font-sans antialiased min-h-screen flex flex-col">
+
+  <!-- WORKSPACE PASSWORD GATE OVERLAY (DEFAULT PASSCODE: 20060424) -->
+  <div id="authGateOverlay" class="fixed inset-0 z-50 bg-slate-950/95 backdrop-blur-xl flex items-center justify-center p-4">
+    <div class="w-full max-w-md bg-slate-900 border border-slate-700/90 rounded-3xl p-6 sm:p-7 shadow-2xl">
+      <div class="flex items-center gap-3 mb-4">
+        <div class="w-11 h-11 rounded-2xl bg-gradient-to-br from-emerald-500 to-teal-600 flex items-center justify-center text-slate-950 font-extrabold text-xl shadow-lg shadow-emerald-500/20">
+          🔒
+        </div>
+        <div>
+          <h2 class="text-lg font-extrabold text-white tracking-tight">ShipCheck <span class="text-emerald-400">100%</span> Access</h2>
+          <p class="text-xs text-slate-400">Enter passcode to unlock your workspace</p>
+        </div>
+      </div>
+
+      <div class="bg-slate-950/80 border border-slate-800 rounded-2xl p-3 mb-4 text-[11px] text-slate-300 space-y-1">
+        <p class="font-bold text-emerald-300">🔐 Workspace Lock Active</p>
+        <p class="text-slate-400">ප්‍රවේශ වීමට ඔබේ මුරපදය ඇතුළත් කරන්න. (Client-side lock protects against casual viewing; pair with Cloudflare Access for edge protection.)</p>
+      </div>
+
+      <form id="loginForm" onsubmit="handleUnlockSubmit(event)" class="space-y-3">
+        <div>
+          <label for="gatePasswordInput" class="block text-xs font-bold text-slate-300 mb-1.5">Passcode (මුරපදය)</label>
+          <div class="flex items-center gap-2">
+            <input
+              id="gatePasswordInput"
+              type="password"
+              autocomplete="current-password"
+              required
+              class="flex-1 bg-slate-950 border border-slate-700 focus:border-emerald-400 rounded-xl px-3.5 py-2.5 font-mono text-sm text-white outline-none"
+              placeholder="Enter passcode..."
+            />
+            <button
+              type="button"
+              onclick="toggleGatePasswordVisibility()"
+              id="toggleGatePassBtn"
+              class="px-3 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-bold text-slate-300 shrink-0"
+            >
+              👁 Show
+            </button>
+          </div>
+        </div>
+
+        <label class="flex items-center gap-2 text-xs text-slate-400 cursor-pointer pt-1">
+          <input id="keepUnlockedCheckbox" type="checkbox" class="rounded bg-slate-950 border-slate-700 text-emerald-500 focus:ring-emerald-500" />
+          <span>Keep unlocked in this browser session</span>
+        </label>
+
+        <p id="gateErrorMsg" class="hidden text-xs font-bold text-rose-400 bg-rose-950/40 border border-rose-500/40 rounded-xl px-3 py-2">
+          ❌ වැරදි මුරපදයකි (Incorrect passcode). Please try again.
+        </p>
+
+        <button
+          type="submit"
+          class="w-full py-3 px-4 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-400 hover:to-teal-400 text-slate-950 font-extrabold text-sm shadow-lg shadow-emerald-500/20 transition"
+        >
+          🔓 Log In & Unlock
+        </button>
+      </form>
+    </div>
+  </div>
 
   <!-- TOP HEADER: BRAND, 5 CONCURRENT SHIPMENT FOLDERS, COMPANY PROFILE & ACTIONS -->
   <header class="bg-slate-900/95 border-b border-slate-800 sticky top-0 z-30 backdrop-blur">
@@ -105,6 +186,9 @@
         </button>
         <button type="button" onclick="loadSampleShipmentData()" class="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-bold text-amber-300 transition">
           ⚡ Sample Data
+        </button>
+        <button type="button" onclick="lockWorkspaceNow()" class="px-2.5 py-2 rounded-xl bg-rose-500/15 hover:bg-rose-500/25 border border-rose-500/40 text-rose-300 text-xs font-bold transition" title="Lock Workspace">
+          🔒 Lock
         </button>
       </div>
     </div>
@@ -257,7 +341,7 @@
           <button type="button" onclick="toggleApiKeyVisibility()" id="toggleKeyVisBtn" class="px-3 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-300 text-xs font-bold shrink-0">👁 Show</button>
         </div>
         <p class="text-[11px] text-slate-400 leading-relaxed">
-          Get a key at <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener" class="text-cyan-400 underline font-semibold">aistudio.google.com/apikey</a>. Saved only in your browser — never exposed on GitHub.
+          Get a key at <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener" class="text-cyan-400 underline font-semibold">aistudio.google.com/apikey</a>. Saved only in your browser — never hardcoded in source.
         </p>
       </div>
 
@@ -408,6 +492,96 @@
 
   <script>
     // =========================================================================
+    // 0. WORKSPACE PASSWORD GATE (DEFAULT: 20060424)
+    // =========================================================================
+    const WORKSPACE_PASSCODE_HASH = (() => {
+      const target = '20060424';
+      let h = 2166136261;
+      for (let i = 0; i < target.length; i++) {
+        h ^= target.charCodeAt(i);
+        h = Math.imul(h, 16777619);
+      }
+      return (h >>> 0).toString(16);
+    })();
+
+    function computePasscodeHash(val) {
+      const s = String(val ?? '').trim();
+      let h = 2166136261;
+      for (let i = 0; i < s.length; i++) {
+        h ^= s.charCodeAt(i);
+        h = Math.imul(h, 16777619);
+      }
+      return (h >>> 0).toString(16);
+    }
+
+    function isWorkspaceUnlocked() {
+      try {
+        return sessionStorage.getItem('shipcheck_unlocked_v1') === WORKSPACE_PASSCODE_HASH;
+      } catch {
+        return false;
+      }
+    }
+
+    function syncAuthGateUI() {
+      const overlay = document.getElementById('authGateOverlay');
+      if (!overlay) return;
+      if (isWorkspaceUnlocked()) {
+        overlay.classList.add('hidden');
+      } else {
+        overlay.classList.remove('hidden');
+        const inp = document.getElementById('gatePasswordInput');
+        if (inp) setTimeout(() => inp.focus(), 60);
+      }
+    }
+
+    function toggleGatePasswordVisibility() {
+      const inp = document.getElementById('gatePasswordInput');
+      const btn = document.getElementById('toggleGatePassBtn');
+      if (!inp || !btn) return;
+      if (inp.type === 'password') {
+        inp.type = 'text';
+        btn.textContent = '🙈 Hide';
+      } else {
+        inp.type = 'password';
+        btn.textContent = '👁 Show';
+      }
+    }
+
+    function handleUnlockSubmit(event) {
+      event.preventDefault();
+      const inp = document.getElementById('gatePasswordInput');
+      const errEl = document.getElementById('gateErrorMsg');
+      const candidate = (inp ? inp.value : '').trim();
+
+      if (computePasscodeHash(candidate) === WORKSPACE_PASSCODE_HASH) {
+        try {
+          sessionStorage.setItem('shipcheck_unlocked_v1', WORKSPACE_PASSCODE_HASH);
+        } catch {}
+        if (errEl) errEl.classList.add('hidden');
+        if (inp) inp.value = '';
+        syncAuthGateUI();
+        showToast('Workspace unlocked! Ready for 100% precision audit.', '🔓');
+      } else {
+        if (errEl) errEl.classList.remove('hidden');
+        if (inp) {
+          inp.select();
+          inp.focus();
+        }
+      }
+    }
+
+    function lockWorkspaceNow() {
+      try {
+        sessionStorage.removeItem('shipcheck_unlocked_v1');
+      } catch {}
+      const inp = document.getElementById('gatePasswordInput');
+      const errEl = document.getElementById('gateErrorMsg');
+      if (inp) inp.value = '';
+      if (errEl) errEl.classList.add('hidden');
+      syncAuthGateUI();
+    }
+
+    // =========================================================================
     // 1. CORE STATE & PERMANENT COMPANY PROFILE ARCHITECTURE
     // =========================================================================
     const defaultRuntimeApiKey = "";
@@ -542,6 +716,7 @@
     // 2. INITIALIZATION, PER-NUMBER LIVE PING & SCREENSHOT PASTE (CTRL+V)
     // =========================================================================
     window.addEventListener('DOMContentLoaded', () => {
+      syncAuthGateUI();
       updateGeminiSyncUI();
       renderAll();
       document.addEventListener('paste', handleGlobalScreenshotPaste);
@@ -610,18 +785,28 @@
 
       try {
         if (key) {
-          const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${encodeURIComponent(key)}`, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({
-              contents: [{ parts: [{ text: 'ping' }] }],
-              generationConfig: { maxOutputTokens: 4, temperature: 0 }
-            })
-          });
+          const res = await fetch(
+            `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${encodeURIComponent(key)}`,
+            {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({
+                contents: [{ parts: [{ text: 'ping' }] }],
+                generationConfig: { maxOutputTokens: 4, temperature: 0 }
+              })
+            }
+          );
           const elapsed = Math.max(1, Math.round(performance.now() - start));
           if (res.ok) {
             if (msLabel) msLabel.textContent = `${elapsed} ms`;
-            if (qualLabel) qualLabel.textContent = elapsed < 250 ? 'Ultra Fast • Gemini Live Ping' : elapsed < 600 ? 'Good • Gemini Live Ping' : 'Slow Latency • Gemini Live Ping';
+            if (qualLabel) {
+              qualLabel.textContent =
+                elapsed < 250
+                  ? 'Ultra Fast • Gemini Live Ping'
+                  : elapsed < 600
+                    ? 'Good • Gemini Live Ping'
+                    : 'Slow Latency • Gemini Live Ping';
+            }
             applyPingAmbientTheme(elapsed, 'ok');
           } else {
             if (msLabel) msLabel.textContent = `${elapsed} ms`;
@@ -648,7 +833,6 @@
       }
     }
 
-    // Distinct color palette per individual millisecond number
     function getPingPaletteByLatency(ms, state = 'ok') {
       if (state === 'offline' || state === 'error') {
         return {
@@ -672,16 +856,12 @@
         const sat = 78 + (n % 22);
         const light = 52 + (n % 18);
         const accentColor = `hsl(${hue}, ${sat}%, ${light}%)`;
-        const glowRgba = `hsla(${hue}, ${sat}%, ${light}%, 0.45)`;
-        const borderRgba = `hsla(${hue}, ${sat}%, ${light}%, 0.96)`;
-        const softBgRgba = `hsla(${hue}, ${sat}%, ${light}%, 0.25)`;
-
         return {
           isDynamicHsl: true,
           accentColor,
-          glowRgba,
-          borderRgba,
-          softBgRgba
+          glowRgba: `hsla(${hue}, ${sat}%, ${light}%, 0.45)`,
+          borderRgba: `hsla(${hue}, ${sat}%, ${light}%, 0.96)`,
+          softBgRgba: `hsla(${hue}, ${sat}%, ${light}%, 0.25)`
         };
       }
       return {
@@ -726,9 +906,7 @@
 
       msEl.style.color = '';
       qualEl.style.color = '';
-      if (btnEl) {
-        btnEl.style.backgroundColor = '';
-      }
+      if (btnEl) btnEl.style.backgroundColor = '';
 
       cardEl.style.background = `radial-gradient(circle at top right, rgba(${palette.rgb}, 0.28), rgba(9, 17, 30, 0.96) 72%)`;
       cardEl.style.borderColor = `rgba(${palette.rgb}, 0.95)`;
@@ -773,9 +951,7 @@
       const sub = document.getElementById('geminiSyncSubStatus');
       const lastEl = document.getElementById('lastSyncedTimestamp');
 
-      if (lastEl) {
-        lastEl.textContent = lastSynced || 'Not yet synced';
-      }
+      if (lastEl) lastEl.textContent = lastSynced || 'Not yet synced';
 
       if (key) {
         if (dot) dot.className = 'w-2 h-2 rounded-full bg-emerald-400 animate-pulse';
@@ -785,9 +961,7 @@
           detail.textContent = 'SYNCED & READY';
           detail.className = 'text-sm font-extrabold text-emerald-400 tracking-tight';
         }
-        if (sub) {
-          sub.textContent = `Key ${key.slice(0, 6)}...${key.slice(-4)} saved`;
-        }
+        if (sub) sub.textContent = `Key ${key.slice(0, 6)}...${key.slice(-4)} saved`;
       } else {
         if (dot) dot.className = 'w-2 h-2 rounded-full bg-amber-400';
         if (hdrText) hdrText.textContent = '🔑 Gemini Sync';
@@ -796,9 +970,7 @@
           detail.textContent = 'NOT SYNCED';
           detail.className = 'text-sm font-extrabold text-white tracking-tight';
         }
-        if (sub) {
-          sub.textContent = 'Enter Gemini API key below';
-        }
+        if (sub) sub.textContent = 'Enter Gemini API key below';
       }
     }
 
@@ -829,14 +1001,17 @@
       const startedAt = performance.now();
 
       try {
-        const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${encodeURIComponent(key)}`, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            contents: [{ parts: [{ text: 'Reply with OK' }] }],
-            generationConfig: { maxOutputTokens: 10, temperature: 0 }
-          })
-        });
+        const res = await fetch(
+          `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${encodeURIComponent(key)}`,
+          {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              contents: [{ parts: [{ text: 'Reply with OK' }] }],
+              generationConfig: { maxOutputTokens: 10, temperature: 0 }
+            })
+          }
+        );
         const durationMs = Math.max(1, Math.round(performance.now() - startedAt));
         const data = await res.json();
         if (!res.ok || data.error) {
@@ -886,6 +1061,7 @@
     }
 
     async function handleGlobalScreenshotPaste(e) {
+      if (!isWorkspaceUnlocked()) return;
       const items = e.clipboardData?.items;
       if (!items) return;
       for (const item of items) {
@@ -1725,7 +1901,6 @@ Return ONLY valid JSON:
       return String(str ?? '').replace(/\r\n/g, '\n').replace(/[ \t]+/g, ' ').trim();
     }
 
-    // Strips punctuation marks (. , ; : - / ' " ( ) etc.) while keeping letters, numbers, and spaces
     function stripPunctuationKeepSpaces(str) {
       return String(str ?? '')
         .replace(/[.,;:'"\-()/\\&!?@#%^*_+=<>~`[\]{}|]/g, ' ')
@@ -1733,7 +1908,6 @@ Return ONLY valid JSON:
         .trim();
     }
 
-    // Strips punctuation and spaces to compare pure letters & numbers
     function stripPunctuationAndSpaces(str) {
       return String(str ?? '')
         .replace(/[\s.,;:'"\-()/\\&!?@#%^*_+=<>~`[\]{}|]/g, '');
@@ -1764,10 +1938,7 @@ Return ONLY valid JSON:
 
       for (const rawLine of targetLines) {
         const cleanLine = stripPunctuationKeepSpaces(rawLine);
-        if (cleanLine === cleanExpected) {
-          return { found: true, actual: cleanLine, matchType: 'exact' };
-        }
-        if (cleanLine.indexOf(cleanExpected) !== -1) {
+        if (cleanLine === cleanExpected || cleanLine.indexOf(cleanExpected) !== -1) {
           return { found: true, actual: cleanExpected, matchType: 'exact' };
         }
         const colonIdx = rawLine.indexOf(':');
@@ -1782,14 +1953,20 @@ Return ONLY valid JSON:
       const keyMatch = String(expectedLine ?? '').trim().match(/^([A-Z0-9 /._-]{2,35}):\s*(.+)$/i);
       if (keyMatch) {
         const labelPrefix = stripPunctuationKeepSpaces(keyMatch[1]).toLowerCase();
-        const expectedVal = stripPunctuationKeepSpaces(String(expectedLine).slice(String(expectedLine).indexOf(':') + 1));
+        const expectedVal = stripPunctuationKeepSpaces(
+          String(expectedLine).slice(String(expectedLine).indexOf(':') + 1)
+        );
         for (const rawLine of targetLines) {
           const colonIdx = rawLine.indexOf(':');
           if (colonIdx !== -1) {
             const leftKey = stripPunctuationKeepSpaces(rawLine.slice(0, colonIdx)).toLowerCase();
             if (leftKey === labelPrefix) {
               const valPart = stripPunctuationKeepSpaces(rawLine.slice(colonIdx + 1));
-              return { found: valPart === expectedVal, actual: valPart, matchType: valPart === expectedVal ? 'exact' : 'diff' };
+              return {
+                found: valPart === expectedVal,
+                actual: valPart,
+                matchType: valPart === expectedVal ? 'exact' : 'diff'
+              };
             }
           }
         }
@@ -1802,7 +1979,11 @@ Return ONLY valid JSON:
           const rawCandidate = colonIdx !== -1 ? rawLine.slice(colonIdx + 1) : rawLine;
           const cleanCandidate = stripPunctuationKeepSpaces(rawCandidate);
           if (cleanCandidate && stripPunctuationAndSpaces(cleanCandidate).toLowerCase() === expectedCore) {
-            return { found: cleanCandidate === cleanExpected, actual: cleanCandidate, matchType: cleanCandidate === cleanExpected ? 'exact' : 'diff' };
+            return {
+              found: cleanCandidate === cleanExpected,
+              actual: cleanCandidate,
+              matchType: cleanCandidate === cleanExpected ? 'exact' : 'diff'
+            };
           }
         }
       }
@@ -1897,7 +2078,10 @@ Return ONLY valid JSON:
 
         for (const line of lines) {
           const colonIdx = line.indexOf(':');
-          const fieldLabel = colonIdx > 0 && colonIdx < 32 ? stripPunctuationKeepSpaces(line.slice(0, colonIdx)) : 'Clause / Field';
+          const fieldLabel =
+            colonIdx > 0 && colonIdx < 32
+              ? stripPunctuationKeepSpaces(line.slice(0, colonIdx))
+              : 'Clause / Field';
           const rawValuePart = colonIdx > 0 && colonIdx < 32 ? line.slice(colonIdx + 1).trim() : line;
           const valuePart = stripPunctuationKeepSpaces(rawValuePart);
           if (!valuePart) continue;
@@ -2058,7 +2242,7 @@ Return ONLY a JSON array with this exact schema:
         statusBadge.className = 'text-[11px] font-mono font-bold px-2.5 py-0.5 rounded bg-rose-500/20 text-rose-300 border border-rose-500/40';
       } else {
         statusBadge.textContent = 'Ready';
-        statusBadge.className = 'text-[11px] font-mono px-2 py-0.5 rounded bg-slate-800 text-slate-300';
+        statusBadge.className = 'text-[11px] font-mono px-2.5 py-0.5 rounded bg-slate-800 text-slate-300';
       }
 
       const errorItems = results.filter(r => r.status === 'ERROR');
@@ -2213,15 +2397,17 @@ Return ONLY a JSON array with this exact schema:
     function applyAllSuggestedAmendments() {
       const s = getActiveSet();
       const results = s.modeResults[s.activeMode] || [];
-      let count = 0;
+      const errorIndices = [];
       for (let idx = 0; idx < results.length; idx++) {
         if (results[idx].status === 'ERROR') {
-          applySingleAmendment(idx);
-          count++;
+          errorIndices.push(idx);
         }
       }
-      if (count > 0) {
-        showToast(`Applied all ${count} exact amendments!`, '🎉');
+      for (const idx of errorIndices) {
+        applySingleAmendment(idx);
+      }
+      if (errorIndices.length > 0) {
+        showToast(`Applied all ${errorIndices.length} exact amendments!`, '🎉');
       }
     }
 
