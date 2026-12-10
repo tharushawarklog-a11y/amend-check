@@ -13,28 +13,52 @@
   <script src="https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.6.0/mammoth.browser.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
   <script>
-    if (window.pdfjsLib) {
-      window.pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+    try {
+      if (window.pdfjsLib && window.pdfjsLib.GlobalWorkerOptions) {
+        window.pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+      }
+    } catch (err) {
+      console.warn('PDF.js worker initialization warning:', err);
     }
-    tailwind.config = {
-      darkMode: 'class',
-      theme: {
-        extend: {
-          fontFamily: {
-            sans: ['Inter', 'sans-serif'],
-            mono: ['JetBrains Mono', 'monospace'],
+
+    if (window.tailwind) {
+      tailwind.config = {
+        darkMode: 'class',
+        theme: {
+          extend: {
+            fontFamily: {
+              sans: ['Inter', 'sans-serif'],
+              mono: ['JetBrains Mono', 'monospace'],
+            },
           },
         },
-      },
-    };
+      };
+    }
   </script>
   <style>
     ::-webkit-scrollbar { width: 7px; height: 7px; }
     ::-webkit-scrollbar-track { background: #090d16; }
     ::-webkit-scrollbar-thumb { background: #263244; border-radius: 9999px; }
     ::-webkit-scrollbar-thumb:hover { background: #3b4c66; }
-    .ws-dot { color: #38bdf8; font-weight: 700; opacity: 0.85; }
+    .ws-dot { color: #38bdf8; font-weight: 700; opacity: 0.9; }
     .diff-err { background-color: rgba(244, 63, 94, 0.28); border-bottom: 2px solid #f43f5e; color: #fecdd3; padding: 0 2px; border-radius: 3px; }
+    .sync-ambient-modal {
+      background: linear-gradient(180deg, rgba(6, 22, 34, 0.98) 0%, rgba(7, 13, 24, 0.99) 100%);
+      border: 1.5px solid rgba(34, 211, 238, 0.72);
+      box-shadow:
+        0 0 28px rgba(34, 211, 238, 0.26),
+        0 0 70px rgba(14, 165, 233, 0.14),
+        inset 0 0 24px rgba(34, 211, 238, 0.08);
+      transition: background 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+    }
+    .ping-ambient-card {
+      background: radial-gradient(circle at top right, rgba(34, 211, 238, 0.16), rgba(9, 17, 30, 0.96) 72%);
+      border: 1.5px solid rgba(34, 211, 238, 0.85);
+      box-shadow:
+        0 0 22px rgba(34, 211, 238, 0.28),
+        inset 0 0 18px rgba(34, 211, 238, 0.12);
+      transition: background 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+    }
     @media print {
       body * { visibility: hidden; }
       #printArea, #printArea * { visibility: visible; }
@@ -57,16 +81,14 @@
         <div>
           <div class="flex items-center gap-2">
             <h1 class="text-base sm:text-lg font-extrabold tracking-tight text-white">ShipCheck <span class="text-emerald-400">100%</span></h1>
-            <span class="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">Top-Accuracy Engine</span>
+            <span class="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">0 Bugs • Final</span>
           </div>
-          <p class="text-[11px] text-slate-400">Free-Switch Check Modes • L/C Highlight-Only Filter • Exact Character & Space Audit</p>
+          <p class="text-[11px] text-slate-400">Free-Switch Check Modes • L/C Highlight-Only Filter • Exact Letters, Numbers & Spaces Audit</p>
         </div>
       </div>
 
       <!-- 5 Concurrent Shipment Sets Switcher -->
-      <div class="flex items-center gap-1.5 bg-slate-950 p-1 rounded-xl border border-slate-800 overflow-x-auto max-w-full" id="shipmentSetTabs">
-        <!-- Rendered dynamically -->
-      </div>
+      <div class="flex items-center gap-1.5 bg-slate-950 p-1 rounded-xl border border-slate-800 overflow-x-auto max-w-full" id="shipmentSetTabs"></div>
 
       <!-- Right Action Buttons -->
       <div class="flex flex-wrap items-center gap-2">
@@ -87,12 +109,10 @@
       </div>
     </div>
 
-    <!-- FREELY SWITCHABLE CHECK MODE TABS (NO RIGID STAGES) -->
+    <!-- FREELY SWITCHABLE CHECK MODE TABS -->
     <div class="bg-slate-950/90 border-t border-slate-800/80">
       <div class="max-w-[1640px] mx-auto px-4 py-2.5 flex flex-wrap items-center justify-between gap-2">
-        <div class="grid grid-cols-2 lg:grid-cols-4 gap-2 flex-1" id="modeNavContainer">
-          <!-- Rendered dynamically -->
-        </div>
+        <div class="grid grid-cols-2 lg:grid-cols-4 gap-2 flex-1" id="modeNavContainer"></div>
         <div class="hidden xl:flex items-center gap-2 shrink-0 px-3 py-1.5 rounded-xl bg-amber-500/10 border border-amber-500/30 text-[11px] font-bold text-amber-300">
           <span>🟡 L/C Highlighted-Only Mode: ACTIVE</span>
         </div>
@@ -132,20 +152,14 @@
     </section>
 
     <!-- CHECK MODE HEADER & BILINGUAL GUIDANCE CARD -->
-    <section id="modeGuidanceBanner" class="bg-gradient-to-r from-slate-900 via-slate-900 to-slate-800/80 border border-slate-800 rounded-2xl p-4 sm:p-5">
-      <!-- Populated dynamically per active check mode -->
-    </section>
+    <section id="modeGuidanceBanner" class="bg-gradient-to-r from-slate-900 via-slate-900 to-slate-800/80 border border-slate-800 rounded-2xl p-4 sm:p-5"></section>
 
-    <!-- DYNAMIC FREE-SWITCH WORKSPACE (RENDERS ACTIVE CHECK MODE CLEANLY) -->
-    <section id="modeWorkspaceContainer" class="flex-1">
-      <!-- Populated dynamically with document cards for the active check mode -->
-    </section>
+    <!-- DYNAMIC FREE-SWITCH WORKSPACE -->
+    <section id="modeWorkspaceContainer" class="flex-1"></section>
 
   </main>
 
-  <!-- ===================================================================== -->
-  <!-- MODAL 1: PERMANENT COMPANY PROFILE (NAME & ADDRESS ONLY)              -->
-  <!-- ===================================================================== -->
+  <!-- MODAL 1: PERMANENT COMPANY PROFILE (NAME & ADDRESS ONLY) -->
   <div id="companyProfileModal" class="fixed inset-0 z-50 hidden bg-slate-950/85 backdrop-blur-md flex items-center justify-center p-4">
     <div class="bg-slate-900 border border-slate-700 rounded-3xl max-w-2xl w-full p-6 shadow-2xl">
       <div class="flex items-center justify-between mb-4">
@@ -153,18 +167,18 @@
           <h2 class="text-lg font-extrabold text-white flex items-center gap-2">
             <span>🏢</span> Permanent Company Profile
           </h2>
-          <p class="text-xs text-slate-400 mt-0.5" id="companyModalSub">Saved permanently in your browser. Automatically checked 100% character-for-character against all documents.</p>
+          <p class="text-xs text-slate-400 mt-0.5">Saved permanently in your browser. Automatically checked 100% character-for-character against all documents (punctuation ignored).</p>
         </div>
         <button type="button" onclick="closeCompanyProfileModal()" class="p-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300">✕</button>
       </div>
 
       <div class="space-y-3 text-xs">
         <div>
-          <label class="text-slate-300 font-bold block mb-1">Exact Company Name (අපේ කම්පැනියේ නම - 100% Exact Spelling & Spaces)</label>
+          <label class="text-slate-300 font-bold block mb-1">Exact Company Name (අපේ කම්පැනියේ නම - 100% Exact Letters, Numbers & Spaces)</label>
           <input id="compNameInput" type="text" class="w-full bg-slate-950 border border-slate-700 focus:border-indigo-500 rounded-xl px-3.5 py-2.5 font-mono text-sm text-white outline-none" placeholder="e.g., LANKA PREMIER MOTORS (PVT) LTD." />
         </div>
         <div>
-          <label class="text-slate-300 font-bold block mb-1">Exact Registered Address (කම්පැනියේ ලිපිනය - 100% Exact)</label>
+          <label class="text-slate-300 font-bold block mb-1">Exact Registered Address (කම්පැනියේ ලිපිනය - 100% Exact Letters, Numbers & Spaces)</label>
           <textarea id="compAddressInput" rows="3" class="w-full bg-slate-950 border border-slate-700 focus:border-indigo-500 rounded-xl px-3.5 py-2.5 font-mono text-sm text-white outline-none" placeholder="e.g., NO. 245, GALLE ROAD, COLOMBO 03, SRI LANKA"></textarea>
         </div>
       </div>
@@ -176,74 +190,108 @@
     </div>
   </div>
 
-  <!-- ===================================================================== -->
-  <!-- MODAL 1B: GOOGLE GEMINI API SYNC & CONNECTION PANEL                   -->
-  <!-- ===================================================================== -->
-  <div id="geminiSyncModal" class="fixed inset-0 z-50 hidden bg-slate-950/85 backdrop-blur-md flex items-center justify-center p-4">
-    <div class="bg-slate-900 border border-slate-700 rounded-3xl max-w-xl w-full p-6 shadow-2xl">
-      <div class="flex items-center justify-between mb-4">
-        <div>
-          <h2 class="text-lg font-extrabold text-white flex items-center gap-2">
-            <span>🔑</span> Google Gemini AI Sync Panel
-          </h2>
-          <p class="text-xs text-slate-400 mt-0.5">Connect your Google AI Studio API key once — saved securely in your browser (safe for GitHub Pages).</p>
-        </div>
-        <button type="button" onclick="closeGeminiSyncModal()" class="p-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300">✕</button>
-      </div>
-
-      <div class="bg-slate-950 border border-slate-800 rounded-2xl p-3.5 mb-4 flex items-center justify-between gap-3">
-        <div>
-          <span class="text-[10px] font-bold uppercase tracking-wider text-slate-400 block">Connection Status</span>
-          <span id="geminiSyncDetailedStatus" class="text-xs font-extrabold text-amber-300">Not Synced — Enter Gemini API Key below</span>
-        </div>
-        <span id="geminiModelBadge" class="text-[11px] font-mono px-2.5 py-1 rounded-lg bg-slate-800 text-emerald-300 border border-emerald-500/30">gemini-3-flash-preview</span>
-      </div>
-
-      <div class="space-y-3 text-xs">
-        <div>
-          <label class="text-slate-300 font-bold block mb-1">Google Gemini API Key (AIzaSy...)</label>
-          <div class="flex items-center gap-2">
-            <input id="geminiApiKeyInput" type="password" class="flex-1 bg-slate-950 border border-slate-700 focus:border-emerald-500 rounded-xl px-3.5 py-2.5 font-mono text-sm text-white outline-none" placeholder="Paste your Google Gemini API Key here (AIzaSy...)" />
-            <button type="button" onclick="toggleApiKeyVisibility()" id="toggleKeyVisBtn" class="px-3 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-300 font-bold">👁 Show</button>
+  <!-- MODAL 1B: GOOGLE GEMINI API SYNC & AMBIENT LIVE PING PANEL -->
+  <div id="geminiSyncModal" class="fixed inset-0 z-50 hidden bg-slate-950/85 backdrop-blur-md flex items-center justify-center p-4 overflow-y-auto">
+    <div class="sync-ambient-modal rounded-3xl max-w-xl w-full p-5 sm:p-6 shadow-2xl my-auto">
+      <div class="flex items-center justify-between mb-4 pb-3 border-b border-cyan-500/20">
+        <div class="flex items-center gap-2.5">
+          <span class="w-9 h-9 rounded-xl bg-cyan-500/15 border border-cyan-400/40 flex items-center justify-center text-cyan-300 text-base shadow-[0_0_16px_rgba(34,211,238,0.25)]">🔑</span>
+          <div>
+            <h2 class="text-base sm:text-lg font-extrabold text-white tracking-tight">Google Gemini AI Sync Engine</h2>
+            <p class="text-[11px] text-cyan-200/70">Browser-secured API key • Per-number ambient ping & real-time telemetry</p>
           </div>
         </div>
+        <button type="button" onclick="closeGeminiSyncModal()" class="w-8 h-8 rounded-xl bg-slate-900/90 hover:bg-slate-800 border border-slate-700/80 text-slate-300 hover:text-white flex items-center justify-center transition">✕</button>
+      </div>
 
-        <div class="bg-slate-950/90 border border-slate-800 rounded-xl p-3 text-[11px] text-slate-300 space-y-1">
-          <p class="font-bold text-emerald-300">Sinhala Quick Guide (API Key ගන්න විදිය):</p>
-          <p>1. <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener" class="text-sky-400 underline font-bold">aistudio.google.com/apikey</a> වෙත ගොස් <b>"Create API key"</b> ඔබන්න.</p>
-          <p>2. ලැබෙන <code class="text-amber-300">AIzaSy...</code> Key එක Copy කර ඉහත box එකට Paste කරන්න.</p>
-          <p>3. <b>"Test & Sync Gemini"</b> ඔබන්න — එය ඔබේ browser එකේ පමණක් save වේ (GitHub එකට upload නොවේ).</p>
+      <!-- 2x2 Telemetry & Ambient Live Ping Grid -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-4">
+        <div class="bg-slate-950/85 border border-slate-800 rounded-2xl p-3.5 flex flex-col justify-between">
+          <div class="flex items-center justify-between mb-1">
+            <span class="text-[10px] font-bold uppercase tracking-wider text-slate-400">SYNC STATUS</span>
+            <span id="syncCardDot" class="w-2.5 h-2.5 rounded-full bg-amber-400 shadow-[0_0_8px_rgba(251,191,36,0.8)]"></span>
+          </div>
+          <div id="geminiSyncDetailedStatus" class="text-sm font-extrabold text-white tracking-tight">NOT SYNCED</div>
+          <span id="geminiSyncSubStatus" class="text-[11px] text-slate-400 mt-1">Enter Gemini API key below</span>
+        </div>
+
+        <div class="bg-slate-950/85 border border-slate-800 rounded-2xl p-3.5 flex flex-col justify-between">
+          <div class="flex items-center justify-between mb-1">
+            <span class="text-[10px] font-bold uppercase tracking-wider text-slate-400">NETWORK STATUS</span>
+            <span id="netStatusDot" class="w-2.5 h-2.5 rounded-full bg-emerald-400 shadow-[0_0_8px_rgba(52,211,153,0.85)]"></span>
+          </div>
+          <div id="networkStatusLabel" class="text-sm font-extrabold text-emerald-400 tracking-tight">ONLINE</div>
+          <span id="networkStatusSub" class="text-[11px] text-slate-400 mt-1">Gemini endpoint reachable</span>
+        </div>
+
+        <div class="bg-slate-950/85 border border-slate-800 rounded-2xl p-3.5 flex flex-col justify-between">
+          <div class="flex items-center justify-between mb-1">
+            <span class="text-[10px] font-bold uppercase tracking-wider text-slate-400">DURATION / RETRY</span>
+            <span class="text-xs text-slate-400">⏱</span>
+          </div>
+          <div id="syncDurationLabel" class="text-sm font-extrabold text-white font-mono">—</div>
+          <span id="syncRetryLabel" class="text-[11px] text-slate-400 font-mono mt-1">Model: gemini-3-flash-preview</span>
+        </div>
+
+        <!-- AMBIENT LIVE PING BOX -->
+        <div class="ping-ambient-card rounded-2xl p-3.5 flex flex-col justify-between transition">
+          <div class="flex items-center justify-between gap-2 mb-1">
+            <span class="text-[10px] font-extrabold uppercase tracking-wider text-cyan-300">LIVE PING</span>
+            <button type="button" id="pingNowBtn" onclick="measureGeminiLivePing()" class="px-2.5 py-1 rounded-lg bg-cyan-400 hover:bg-cyan-300 text-slate-950 text-[10px] font-extrabold uppercase tracking-wide shadow-[0_0_14px_rgba(34,211,238,0.55)] transition">
+              PING NOW
+            </button>
+          </div>
+          <div id="livePingMsLabel" class="text-lg font-extrabold text-cyan-300 font-mono leading-tight">— ms</div>
+          <span id="livePingQualityLabel" class="text-[11px] font-semibold text-cyan-200/80 mt-0.5">Click PING NOW to test latency</span>
         </div>
       </div>
 
-      <div class="mt-5 flex flex-wrap items-center justify-between gap-2">
-        <button type="button" onclick="clearSavedGeminiKey()" class="px-3.5 py-2.5 rounded-xl bg-rose-950/50 hover:bg-rose-900/60 border border-rose-500/40 text-rose-300 text-xs font-bold">🗑 Disconnect</button>
-        <div class="flex items-center gap-2">
-          <button type="button" onclick="closeGeminiSyncModal()" class="px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-bold">Close</button>
-          <button type="button" id="testAndSyncBtn" onclick="testAndSaveGeminiKey()" class="px-5 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs font-extrabold shadow-lg shadow-emerald-500/25">⚡ Test & Sync Gemini</button>
+      <!-- API Key Input -->
+      <div class="bg-slate-950/75 border border-slate-800/90 rounded-2xl p-3.5 mb-3 space-y-2.5">
+        <div class="flex items-center justify-between">
+          <label class="text-[11px] font-extrabold uppercase tracking-wider text-cyan-200">GOOGLE GEMINI API KEY (AIzaSy...)</label>
+          <span class="text-[10px] font-mono text-slate-400">Local Browser Storage</span>
         </div>
+        <div class="flex items-center gap-2">
+          <input id="geminiApiKeyInput" type="password" class="flex-1 bg-slate-900 border border-slate-700/90 focus:border-cyan-400 rounded-xl px-3.5 py-2.5 font-mono text-xs sm:text-sm text-white outline-none" placeholder="Paste your Google Gemini API Key here (AIzaSy...)" />
+          <button type="button" onclick="toggleApiKeyVisibility()" id="toggleKeyVisBtn" class="px-3 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-300 text-xs font-bold shrink-0">👁 Show</button>
+        </div>
+        <p class="text-[11px] text-slate-400 leading-relaxed">
+          Get a key at <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener" class="text-cyan-400 underline font-semibold">aistudio.google.com/apikey</a>. Saved only in your browser — never exposed on GitHub.
+        </p>
+      </div>
+
+      <!-- Primary Sync Actions & Footer -->
+      <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5 mb-3">
+        <button type="button" id="testAndSyncBtn" onclick="testAndSaveGeminiKey()" class="flex-1 py-3 px-4 rounded-xl bg-gradient-to-r from-rose-500 to-red-500 hover:from-rose-400 hover:to-red-400 text-white text-xs sm:text-sm font-extrabold shadow-lg shadow-rose-500/25 transition flex items-center justify-center gap-2">
+          <span>⚡ Connect & Sync Gemini AI</span>
+        </button>
+        <button type="button" onclick="clearSavedGeminiKey()" class="py-3 px-4 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-700 text-slate-300 text-xs font-bold transition">
+          Disconnect
+        </button>
+      </div>
+
+      <div class="pt-2.5 border-t border-slate-800/80 flex items-center justify-between text-[11px] text-slate-400">
+        <span>Last Synced: <strong id="lastSyncedTimestamp" class="text-slate-200 font-mono">Not yet synced</strong></span>
+        <button type="button" onclick="measureGeminiLivePing()" class="text-cyan-300 hover:text-cyan-200 font-bold underline">Refresh Ping</button>
       </div>
     </div>
   </div>
 
-  <!-- ===================================================================== -->
-  <!-- MODAL 2: 100% PRECISION POP-UP AUDIT, COPY & AMENDMENT PANEL          -->
-  <!-- ===================================================================== -->
+  <!-- MODAL 2: 100% PRECISION POP-UP AUDIT, COPY & AMENDMENT PANEL -->
   <div id="auditPopupModal" class="fixed inset-0 z-50 hidden bg-slate-950/85 backdrop-blur-md flex items-center justify-center p-2 sm:p-5 overflow-y-auto">
     <div class="bg-slate-900 border border-slate-700 rounded-3xl w-full max-w-[1500px] max-h-[94vh] flex flex-col shadow-2xl overflow-hidden">
 
       <!-- Pop-Up Header -->
       <div class="px-5 py-4 bg-slate-950 border-b border-slate-800 flex flex-wrap items-center justify-between gap-3">
         <div class="flex items-center gap-3">
-          <div class="w-10 h-10 rounded-2xl bg-emerald-500/20 border border-emerald-500/40 flex items-center justify-center text-emerald-400 font-extrabold text-lg">
-            ✓
-          </div>
+          <div class="w-10 h-10 rounded-2xl bg-emerald-500/20 border border-emerald-500/40 flex items-center justify-center text-emerald-400 font-extrabold text-lg">✓</div>
           <div>
             <div class="flex flex-wrap items-center gap-2">
               <h2 id="popupAuditTitle" class="text-base sm:text-lg font-extrabold text-white">100% TOP-ACCURACY AUDIT & COPY/AMEND PANEL</h2>
               <span id="popupModePill" class="text-xs font-bold px-2.5 py-0.5 rounded-full bg-sky-500/20 text-sky-300 border border-sky-500/30">L/C vs Proforma</span>
             </div>
-            <p class="text-xs text-slate-400">Spaces are shown as blue dots (<span class="text-sky-400 font-mono font-bold">·</span>). Copy any 100% verified text with 1 click or auto-amend your target doc.</p>
+            <p class="text-xs text-slate-400">Punctuation ignored • Exact letters, numbers & spaces (<span class="text-sky-400 font-mono font-bold">·</span>) verified • 1-click Copy or Auto-Amend.</p>
           </div>
         </div>
 
@@ -251,9 +299,7 @@
           <button type="button" onclick="runActiveModeAudit()" class="px-4 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-extrabold text-xs sm:text-sm transition flex items-center gap-1.5">
             <span>🔄 Re-Check 100%</span>
           </button>
-          <button type="button" onclick="closeAuditPopup()" class="p-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white transition" title="Close">
-            ✕
-          </button>
+          <button type="button" onclick="closeAuditPopup()" class="p-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white transition" title="Close">✕</button>
         </div>
       </div>
 
@@ -292,14 +338,13 @@
       <!-- Loading Spinner -->
       <div id="auditLoadingState" class="hidden p-14 flex flex-col items-center justify-center text-center gap-3">
         <div class="w-12 h-12 border-4 border-emerald-500/30 border-t-emerald-400 rounded-full animate-spin"></div>
-        <p class="text-sm font-bold text-white">Gemini 3 Flash is auditing every character & space...</p>
-        <p class="text-xs text-slate-400">Strictly enforcing Highlighted L/C Clauses Only + Permanent Company Profile + Reference Documents</p>
+        <p class="text-sm font-bold text-white">Gemini 3 Flash & Exact Engine are scanning every letter, number & space...</p>
+        <p class="text-xs text-slate-400">Strictly enforcing Highlighted L/C Clauses Only + Permanent Company Profile + All Reference Documents (Punctuation Ignored)</p>
       </div>
 
       <!-- Pop-Up Split Body -->
       <div id="auditPopupBody" class="flex-1 overflow-y-auto p-5 grid grid-cols-1 lg:grid-cols-12 gap-5">
-
-        <!-- LEFT 7 COLS: AUDIT RESULTS WITH 1-CLICK COPY & APPLY FIX -->
+        <!-- LEFT 7 COLS: AUDIT RESULTS -->
         <div class="lg:col-span-7 flex flex-col gap-3">
           <div class="flex flex-wrap items-center justify-between gap-2">
             <div class="flex items-center gap-1.5 bg-slate-950 p-1 rounded-xl border border-slate-800">
@@ -317,9 +362,7 @@
             </div>
           </div>
 
-          <div id="auditFindingsList" class="space-y-3 overflow-y-auto max-h-[56vh] pr-1">
-            <!-- Rendered dynamically -->
-          </div>
+          <div id="auditFindingsList" class="space-y-3 overflow-y-auto max-h-[56vh] pr-1"></div>
         </div>
 
         <!-- RIGHT 5 COLS: LIVE TARGET DOCUMENT AMENDMENT & EXPORT WORKBENCH -->
@@ -350,7 +393,6 @@
             <button type="button" onclick="printTargetDoc()" class="py-2 px-3 rounded-xl bg-slate-800 hover:bg-slate-700 text-amber-300 font-bold text-xs border border-slate-700 transition">🖨 Print/PDF</button>
           </div>
         </div>
-
       </div>
     </div>
   </div>
@@ -368,11 +410,15 @@
     // =========================================================================
     // 1. CORE STATE & PERMANENT COMPANY PROFILE ARCHITECTURE
     // =========================================================================
-    const defaultRuntimeApiKey = ""; // Optional fallback key
+    const defaultRuntimeApiKey = "";
 
     function getActiveGeminiApiKey() {
-      const saved = (localStorage.getItem('shipcheck_gemini_api_key') || '').trim();
-      return saved || defaultRuntimeApiKey;
+      try {
+        const saved = (localStorage.getItem('shipcheck_gemini_api_key') || '').trim();
+        return saved || defaultRuntimeApiKey;
+      } catch {
+        return defaultRuntimeApiKey;
+      }
     }
 
     const CHECK_MODES_META = [
@@ -381,8 +427,8 @@
         short: '1. L/C vs Proforma',
         titleEn: 'L/C (Highlighted Clauses Only) vs. Proforma Invoice (+ Permanent Company Profile)',
         titleSi: 'L/C එකේ Highlight කර ඇති කොටස් පමණක් + Permanent Company Name & Address සමඟ Proforma Invoice එක 100% පරීක්ෂා කිරීම',
-        descEn: 'Strictly checks ONLY the highlighted L/C clauses and your Permanent Company Name & Address against the Proforma Invoice. Switch tabs anytime.',
-        descSi: 'L/C එකේ Highlight කර ඇති ටික පමණක් සහ අපේ කම්පැනියේ නම/ලිපිනය Proforma Invoice එක සමඟ අකුරක් හෝ හිස්තැනක් නෑර 100% සසඳයි.',
+        descEn: 'Strictly checks ONLY the highlighted L/C clauses and your Permanent Company Name & Address against the Proforma Invoice (punctuation ignored).',
+        descSi: 'L/C එකේ Highlight කර ඇති ටික පමණක් සහ අපේ කම්පැනියේ නම/ලිපිනය Proforma Invoice එක සමඟ අකුරක් හෝ හිස්තැනක් නෑර 100% සසඳයි (විරාම ලකුණු නොසලකා හැරේ).',
         targetDocKey: 'pi'
       },
       {
@@ -391,7 +437,7 @@
         titleEn: 'Master Final Document / HBL vs. ALL Docs (L/C Highlights, JAAI/BV/JAVIC, Translated EC, Original BL, PI & Company)',
         titleSi: 'අපි හදපු Final Master Document එක / HBL එක — L/C Highlight ටික, JAAI/BV/JAVIC, Translate කළ EC, Original BL සහ PI සමඟ 100% පරීක්ෂා කිරීම',
         descEn: 'Verify your Prepared Master Final Document (PDF/Excel/Word/Photo) or HBL against all uploaded reference documents in this Shipment Set.',
-        descSi: 'ඔබ සකස් කළ Final Document එක හෝ HBL එක අනෙකුත් සියලුම ලේඛනවල අකුරු සහ හිස්තැන් සමඟ 100% ගැලපේදැයි පරීක්ෂා කරයි.',
+        descSi: 'ඔබ සකස් කළ Final Document එක හෝ HBL එක අනෙකුත් සියලුම ලේඛනවල අකුරු, ඉලක්කම් සහ හිස්තැන් සමඟ 100% ගැලපේදැයි පරීක්ෂා කරයි.',
         targetDocKey: 'master'
       },
       {
@@ -399,29 +445,32 @@
         short: '3. Blue Sheet vs BL & L/C',
         titleEn: 'Blue Sheet Verification vs. Original BL & L/C (Highlighted Clauses Only + Company Profile)',
         titleSi: 'Blue Sheet එක — Original BL එක සහ L/C එකේ Highlight කර ඇති කොටස් සමඟ 100% පරීක්ෂා කිරීම',
-        descEn: 'Cross-checks every character and space on the Blue Sheet against Original BL, Highlighted L/C clauses, and Permanent Company Profile.',
+        descEn: 'Cross-checks every letter, number, and space on the Blue Sheet against Original BL, Highlighted L/C clauses, and Permanent Company Profile.',
         descSi: 'Blue Sheet එකේ සියලුම අකුරු සහ ඉලක්කම් Original BL එක සහ L/C එකේ Highlight කර ඇති කොටස් සමඟ 100% සසඳයි.',
         targetDocKey: 'bluesheet'
       },
       {
-        id: 'custom_2doc',
-        short: '4. Quick 2-Doc Compare',
-        titleEn: 'Quick Custom 2-Document 100% Compare (Any Doc A vs. Any Doc B)',
-        titleSi: 'ඕනෑම ලේඛන 2ක් (Doc A සහ Doc B) ක්ෂණිකව 100% අකුරෙන් අකුර සසඳා බැලීම',
-        descEn: 'Upload, paste, or screenshot any two documents (e.g., HBL vs Original BL, Commercial Invoice vs L/C) for instant 100% exact comparison.',
-        descSi: 'ඕනෑම ලේඛන 2ක් (PDF, Excel, Word, Photo හෝ Screenshot) දමා ක්ෂණිකව 100% වැරදි පරීක්ෂා කරගන්න.',
-        targetDocKey: 'customTarget'
+        id: 'bl_vs_lc',
+        short: '4. BL / L/C Check',
+        titleEn: 'BL (Original BL / HBL) vs. L/C (Highlighted Clauses Only + Permanent Company Profile)',
+        titleSi: 'Original BL හෝ HBL එක — L/C එකේ Highlight කර ඇති කොටස් සහ Permanent Company Name & Address සමඟ 100% පරීක්ෂා කිරීම',
+        descEn: 'Directly verifies Original BL (or HBL) against ONLY the highlighted L/C clauses and your Permanent Company Name & Address.',
+        descSi: 'Original BL (හෝ HBL) එක L/C එකේ Highlight කර ඇති ටික පමණක් සහ අපේ කම්පැනියේ නම/ලිපිනය සමඟ අකුරක් නෑර 100% පරීක්ෂා කරයි.',
+        targetDocKey: 'obl'
       }
     ];
 
     function createEmptyDocSlot(label) {
       return {
         label,
-        fileName: 'No file / screenshot loaded',
         text: '',
-        highlightedText: '',
-        translatedText: '',
-        wsMode: false
+        extractedHighlights: '',
+        japaneseRawText: '',
+        fileName: '',
+        fileType: '',
+        base64Data: '',
+        mimeType: '',
+        showSpaces: false
       };
     }
 
@@ -431,203 +480,277 @@
         name: `Shipment Set #${idx + 1}`,
         activeMode: 'lc_vs_pi',
         masterTargetChoice: 'master',
+        blTargetChoice: 'obl',
         inspectionAgency: 'JAAI',
         docs: {
           lc: createEmptyDocSlot('L/C Document (Highlighted Clauses)'),
           pi: createEmptyDocSlot('Proforma Invoice'),
           hbl: createEmptyDocSlot('HBL (House Bill of Lading)'),
-          inspection: createEmptyDocSlot('Inspection Certificate'),
-          ec: createEmptyDocSlot('EC (Japanese Export Certificate)'),
-          obl: createEmptyDocSlot('Original BL / BL'),
-          master: createEmptyDocSlot('Master Final Shipping Document'),
-          bluesheet: createEmptyDocSlot('Blue Sheet'),
-          customRef: createEmptyDocSlot('Reference Document A (Baseline)'),
-          customTarget: createEmptyDocSlot('Target Document B (To Check & Amend)')
+          inspection: createEmptyDocSlot('Inspection Certificate (JAAI / BV / JAVIC)'),
+          ec: createEmptyDocSlot('EC Document (Japanese -> Translated English)'),
+          obl: createEmptyDocSlot('Original BL / Final BL'),
+          master: createEmptyDocSlot('Prepared Final Master Document'),
+          bluesheet: createEmptyDocSlot('Blue Sheet')
         },
         modeResults: {
           lc_vs_pi: [],
           master_vs_all: [],
           bluesheet_check: [],
-          custom_2doc: []
+          bl_vs_lc: []
         }
       };
     }
 
-    let appState = {
+    const savedCompanyProfile = (() => {
+      try {
+        return JSON.parse(localStorage.getItem('shipcheck_permanent_company_v2') || 'null');
+      } catch {
+        return null;
+      }
+    })();
+
+    const appState = {
+      lang: 'BOTH',
       activeSetIndex: 0,
-      bilingual: true,
-      auditFilter: 'ALL',
       lastFocusedDocKey: 'lc',
-      companyProfile: {
+      auditFilter: 'ALL',
+      companyProfile: savedCompanyProfile || {
         name: '',
         address: ''
       },
-      sets: [0, 1, 2, 3, 4].map(i => createEmptyShipmentSet(i))
+      sets: [
+        createEmptyShipmentSet(0),
+        createEmptyShipmentSet(1),
+        createEmptyShipmentSet(2),
+        createEmptyShipmentSet(3),
+        createEmptyShipmentSet(4)
+      ]
     };
 
     function getActiveSet() {
-      return appState.sets[appState.activeSetIndex];
-    }
-
-    // =========================================================================
-    // 2. INITIALIZATION, LOCALSTORAGE & GLOBAL SCREENSHOT PASTE (CTRL+V)
-    // =========================================================================
-    window.onload = function () {
-      loadStateFromStorage();
-      renderAll();
-      window.addEventListener('paste', handleGlobalPaste);
-    };
-
-    function saveStateToStorage() {
-      try {
-        localStorage.setItem('shipcheck_clean_v4', JSON.stringify({
-          activeSetIndex: appState.activeSetIndex,
-          bilingual: appState.bilingual,
-          companyProfile: appState.companyProfile,
-          sets: appState.sets
-        }));
-      } catch (e) {
-        // Ignore storage quota warnings
-      }
-    }
-
-    function loadStateFromStorage() {
-      try {
-        const raw = localStorage.getItem('shipcheck_clean_v4');
-        if (!raw) return;
-        const parsed = JSON.parse(raw);
-        if (parsed.companyProfile) {
-          appState.companyProfile = {
-            name: parsed.companyProfile.name || '',
-            address: parsed.companyProfile.address || ''
-          };
-        }
-        if (typeof parsed.bilingual === 'boolean') appState.bilingual = parsed.bilingual;
-        if (Array.isArray(parsed.sets) && parsed.sets.length === 5) {
-          appState.sets = parsed.sets;
-          appState.activeSetIndex = parsed.activeSetIndex || 0;
-        }
-      } catch (e) {
-        // Clean start on parse issue
-      }
-    }
-
-    async function handleGlobalPaste(event) {
-      const items = event.clipboardData?.items;
-      if (!items) return;
-
-      for (const item of items) {
-        if (item.type.startsWith('image/')) {
-          event.preventDefault();
-          const file = item.getAsFile();
-          if (file) {
-            const targetKey = appState.lastFocusedDocKey || getDefaultDocKeyForMode(getActiveSet().activeMode);
-            showToast(`Screenshot pasted into "${getActiveSet().docs[targetKey].label}" — reading via Gemini 3 Flash...`, '📸');
-            await processUploadedFile(file, targetKey, true);
-          }
-          return;
-        }
-      }
-    }
-
-    function getDefaultDocKeyForMode(modeId) {
-      if (modeId === 'lc_vs_pi') return 'lc';
-      if (modeId === 'master_vs_all') return getActiveSet().masterTargetChoice || 'master';
-      if (modeId === 'bluesheet_check') return 'bluesheet';
-      return 'customTarget';
-    }
-
-    // =========================================================================
-    // 3. RENDERING ENGINE
-    // =========================================================================
-    function renderAll() {
-      renderShipmentTabs();
-      renderCompanyStrip();
-      renderModeNav();
-      renderModeGuidanceAndWorkspace();
-      saveStateToStorage();
-    }
-
-    function renderShipmentTabs() {
-      const container = document.getElementById('shipmentSetTabs');
-      container.innerHTML = appState.sets.map((s, idx) => {
-        const active = idx === appState.activeSetIndex;
-        const allResults = Object.values(s.modeResults || {}).flat();
-        const hasErr = allResults.some(r => r.status === 'MISMATCH');
-        const allOk = allResults.length > 0 && !hasErr;
-        const dot = hasErr ? 'bg-rose-500' : allOk ? 'bg-emerald-400' : 'bg-slate-600';
-        return `
-          <button type="button" onclick="switchShipmentSet(${idx})" class="px-3 py-1.5 rounded-lg text-xs font-bold whitespace-nowrap transition flex items-center gap-1.5 ${
-            active ? 'bg-emerald-500 text-slate-950 shadow' : 'text-slate-400 hover:text-white hover:bg-slate-900'
-          }">
-            <span class="w-2 h-2 rounded-full ${active ? 'bg-slate-950' : dot}"></span>
-            <span>Set ${idx + 1}</span>
-          </button>
-        `;
-      }).join('');
+      return appState.sets[appState.activeSetIndex] || appState.sets[0];
     }
 
     function switchShipmentSet(idx) {
-      appState.activeSetIndex = idx;
+      if (idx >= 0 && idx < appState.sets.length) {
+        appState.activeSetIndex = idx;
+        renderAll();
+      }
+    }
+
+    // =========================================================================
+    // 2. INITIALIZATION, PER-NUMBER LIVE PING & SCREENSHOT PASTE (CTRL+V)
+    // =========================================================================
+    window.addEventListener('DOMContentLoaded', () => {
+      updateGeminiSyncUI();
       renderAll();
-    }
-
-    function updateShipmentName(val) {
-      getActiveSet().name = val;
-      saveStateToStorage();
-    }
-
-    function renderCompanyStrip() {
-      const cp = appState.companyProfile;
-      const strip = document.getElementById('companySummaryStrip');
-      const btnText = document.getElementById('headerCompanyBtnText');
-      if (cp.name.trim() || cp.address.trim()) {
-        strip.textContent = `${cp.name || '(No Name)'} | ${cp.address || '(No Address)'}`;
-        btnText.textContent = `🏢 ${cp.name.slice(0, 22)}${cp.name.length > 22 ? '...' : ''}`;
-      } else {
-        strip.textContent = 'Not set yet — click "Permanent Company Profile" to save your Company Name & Address once';
-        btnText.textContent = 'Permanent Company Profile';
-      }
-      document.getElementById('shipmentNameInput').value = getActiveSet().name;
-      document.getElementById('langLabel').textContent = appState.bilingual ? 'EN + සිංහල' : 'EN Only';
-      renderGeminiSyncStatus();
-    }
-
-    function renderGeminiSyncStatus() {
-      const key = getActiveGeminiApiKey();
-      const dot = document.getElementById('geminiSyncStatusDot');
-      const headerText = document.getElementById('headerGeminiSyncText');
-      const detailed = document.getElementById('geminiSyncDetailedStatus');
-      if (key) {
-        if (dot) dot.className = 'w-2 h-2 rounded-full bg-emerald-400 animate-pulse';
-        if (headerText) headerText.textContent = '🔑 Gemini Synced ✓';
-        if (detailed) {
-          detailed.className = 'text-xs font-extrabold text-emerald-400';
-          detailed.textContent = `Synced & Ready (${key.slice(0, 8)}••••••••${key.slice(-4)})`;
-        }
-      } else {
-        if (dot) dot.className = 'w-2 h-2 rounded-full bg-amber-400';
-        if (headerText) headerText.textContent = '🔑 Gemini Sync';
-        if (detailed) {
-          detailed.className = 'text-xs font-extrabold text-amber-300';
-          detailed.textContent = 'Not Synced — Paste your Gemini API Key below';
-        }
-      }
-    }
+      document.addEventListener('paste', handleGlobalScreenshotPaste);
+      window.addEventListener('online', updateNetworkTelemetryUI);
+      window.addEventListener('offline', updateNetworkTelemetryUI);
+    });
 
     function openGeminiSyncModal() {
-      document.getElementById('geminiApiKeyInput').value = getActiveGeminiApiKey();
-      renderGeminiSyncStatus();
+      const inp = document.getElementById('geminiApiKeyInput');
+      if (inp) inp.value = getActiveGeminiApiKey();
+      updateGeminiSyncUI();
+      updateNetworkTelemetryUI();
       document.getElementById('geminiSyncModal').classList.remove('hidden');
+      if (getActiveGeminiApiKey()) {
+        measureGeminiLivePing();
+      }
     }
 
     function closeGeminiSyncModal() {
       document.getElementById('geminiSyncModal').classList.add('hidden');
     }
 
+    function updateNetworkTelemetryUI() {
+      const online = navigator.onLine;
+      const dot = document.getElementById('netStatusDot');
+      const label = document.getElementById('networkStatusLabel');
+      const sub = document.getElementById('networkStatusSub');
+      if (dot && label && sub) {
+        if (online) {
+          dot.className = 'w-2.5 h-2.5 rounded-full bg-emerald-400 shadow-[0_0_8px_rgba(52,211,153,0.85)]';
+          label.textContent = 'ONLINE';
+          label.className = 'text-sm font-extrabold text-emerald-400 tracking-tight';
+          sub.textContent = 'Connection available';
+        } else {
+          dot.className = 'w-2.5 h-2.5 rounded-full bg-rose-500 shadow-[0_0_8px_rgba(244,63,94,0.85)]';
+          label.textContent = 'OFFLINE';
+          label.className = 'text-sm font-extrabold text-rose-400 tracking-tight';
+          sub.textContent = 'No internet connection';
+        }
+      }
+    }
+
+    async function measureGeminiLivePing() {
+      const btn = document.getElementById('pingNowBtn');
+      const msLabel = document.getElementById('livePingMsLabel');
+      const qualLabel = document.getElementById('livePingQualityLabel');
+      updateNetworkTelemetryUI();
+
+      if (!navigator.onLine) {
+        if (msLabel) msLabel.textContent = 'OFFLINE';
+        if (qualLabel) qualLabel.textContent = 'Check internet connection';
+        applyPingAmbientTheme(null, 'offline');
+        return;
+      }
+
+      if (btn) {
+        btn.disabled = true;
+        btn.textContent = 'PINGING...';
+      }
+      if (msLabel) msLabel.textContent = '... ms';
+      if (qualLabel) qualLabel.textContent = 'Measuring Gemini round-trip...';
+      applyPingAmbientTheme(null, 'scanning');
+
+      const key = getActiveGeminiApiKey();
+      const start = performance.now();
+
+      try {
+        if (key) {
+          const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${encodeURIComponent(key)}`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              contents: [{ parts: [{ text: 'ping' }] }],
+              generationConfig: { maxOutputTokens: 4, temperature: 0 }
+            })
+          });
+          const elapsed = Math.max(1, Math.round(performance.now() - start));
+          if (res.ok) {
+            if (msLabel) msLabel.textContent = `${elapsed} ms`;
+            if (qualLabel) qualLabel.textContent = elapsed < 250 ? 'Ultra Fast • Gemini Live Ping' : elapsed < 600 ? 'Good • Gemini Live Ping' : 'Slow Latency • Gemini Live Ping';
+            applyPingAmbientTheme(elapsed, 'ok');
+          } else {
+            if (msLabel) msLabel.textContent = `${elapsed} ms`;
+            if (qualLabel) qualLabel.textContent = `Endpoint reached (HTTP ${res.status})`;
+            applyPingAmbientTheme(elapsed, 'warn');
+          }
+        } else {
+          await fetch('https://generativelanguage.googleapis.com/', { mode: 'no-cors', cache: 'no-store' });
+          const elapsed = Math.max(1, Math.round(performance.now() - start));
+          if (msLabel) msLabel.textContent = `${elapsed} ms`;
+          if (qualLabel) qualLabel.textContent = 'Endpoint Ping • Add API key to verify';
+          applyPingAmbientTheme(elapsed, 'ok');
+        }
+      } catch {
+        const elapsed = Math.max(1, Math.round(performance.now() - start));
+        if (msLabel) msLabel.textContent = `${elapsed} ms`;
+        if (qualLabel) qualLabel.textContent = 'Timed out / Network blocked';
+        applyPingAmbientTheme(elapsed, 'error');
+      } finally {
+        if (btn) {
+          btn.disabled = false;
+          btn.textContent = 'PING NOW';
+        }
+      }
+    }
+
+    // Distinct color palette per individual millisecond number
+    function getPingPaletteByLatency(ms, state = 'ok') {
+      if (state === 'offline' || state === 'error') {
+        return {
+          rgb: '244, 63, 94',
+          textClass: 'text-rose-400',
+          subClass: 'text-rose-300/90',
+          btnClass: 'bg-rose-500 hover:bg-rose-400 text-white'
+        };
+      }
+      if (state === 'scanning') {
+        return {
+          rgb: '192, 132, 252',
+          textClass: 'text-purple-300',
+          subClass: 'text-purple-200/90',
+          btnClass: 'bg-purple-400 hover:bg-purple-300 text-slate-950'
+        };
+      }
+      if (typeof ms === 'number' && !Number.isNaN(ms)) {
+        const n = Math.max(0, Math.round(ms));
+        const hue = (n * 37 + 165) % 360;
+        const sat = 78 + (n % 22);
+        const light = 52 + (n % 18);
+        const accentColor = `hsl(${hue}, ${sat}%, ${light}%)`;
+        const glowRgba = `hsla(${hue}, ${sat}%, ${light}%, 0.45)`;
+        const borderRgba = `hsla(${hue}, ${sat}%, ${light}%, 0.96)`;
+        const softBgRgba = `hsla(${hue}, ${sat}%, ${light}%, 0.25)`;
+
+        return {
+          isDynamicHsl: true,
+          accentColor,
+          glowRgba,
+          borderRgba,
+          softBgRgba
+        };
+      }
+      return {
+        rgb: '34, 211, 238',
+        textClass: 'text-cyan-300',
+        subClass: 'text-cyan-200/90',
+        btnClass: 'bg-cyan-400 hover:bg-cyan-300 text-slate-950'
+      };
+    }
+
+    function applyPingAmbientTheme(ms, state = 'ok') {
+      const modalEl = document.querySelector('.sync-ambient-modal');
+      const cardEl = document.querySelector('.ping-ambient-card');
+      const btnEl = document.getElementById('pingNowBtn');
+      const msEl = document.getElementById('livePingMsLabel');
+      const qualEl = document.getElementById('livePingQualityLabel');
+      if (!cardEl || !msEl || !qualEl) return;
+
+      const palette = getPingPaletteByLatency(ms, state);
+
+      if (palette.isDynamicHsl) {
+        cardEl.style.background = `radial-gradient(circle at top right, ${palette.softBgRgba}, rgba(9, 17, 30, 0.96) 72%)`;
+        cardEl.style.borderColor = palette.borderRgba;
+        cardEl.style.boxShadow = `0 0 28px ${palette.glowRgba}, inset 0 0 22px ${palette.softBgRgba}`;
+
+        if (modalEl) {
+          modalEl.style.borderColor = palette.borderRgba;
+          modalEl.style.boxShadow = `0 0 34px ${palette.glowRgba}, 0 0 78px ${palette.softBgRgba}, inset 0 0 24px ${palette.softBgRgba}`;
+        }
+
+        msEl.className = 'text-lg font-extrabold font-mono leading-tight transition-colors duration-150';
+        msEl.style.color = palette.accentColor;
+        qualEl.className = 'text-[11px] font-semibold mt-0.5 transition-colors duration-150';
+        qualEl.style.color = palette.accentColor;
+        if (btnEl) {
+          btnEl.className = 'px-2.5 py-1 rounded-lg text-[10px] font-extrabold uppercase tracking-wide transition text-slate-950';
+          btnEl.style.backgroundColor = palette.accentColor;
+          btnEl.style.boxShadow = `0 0 16px ${palette.borderRgba}`;
+        }
+        return;
+      }
+
+      msEl.style.color = '';
+      qualEl.style.color = '';
+      if (btnEl) {
+        btnEl.style.backgroundColor = '';
+      }
+
+      cardEl.style.background = `radial-gradient(circle at top right, rgba(${palette.rgb}, 0.28), rgba(9, 17, 30, 0.96) 72%)`;
+      cardEl.style.borderColor = `rgba(${palette.rgb}, 0.95)`;
+      cardEl.style.boxShadow = `0 0 28px rgba(${palette.rgb}, 0.42), inset 0 0 22px rgba(${palette.rgb}, 0.16)`;
+
+      if (modalEl) {
+        modalEl.style.borderColor = `rgba(${palette.rgb}, 0.78)`;
+        modalEl.style.boxShadow = `0 0 34px rgba(${palette.rgb}, 0.30), 0 0 78px rgba(${palette.rgb}, 0.16), inset 0 0 24px rgba(${palette.rgb}, 0.09)`;
+      }
+
+      msEl.className = `text-lg font-extrabold font-mono leading-tight transition-colors duration-300 ${palette.textClass}`;
+      qualEl.className = `text-[11px] font-semibold mt-0.5 transition-colors duration-300 ${palette.subClass}`;
+      if (btnEl) {
+        btnEl.className = `px-2.5 py-1 rounded-lg text-[10px] font-extrabold uppercase tracking-wide transition ${palette.btnClass}`;
+        btnEl.style.boxShadow = `0 0 16px rgba(${palette.rgb}, 0.72)`;
+      }
+    }
+
     function toggleApiKeyVisibility() {
       const inp = document.getElementById('geminiApiKeyInput');
       const btn = document.getElementById('toggleKeyVisBtn');
+      if (!inp || !btn) return;
       if (inp.type === 'password') {
         inp.type = 'text';
         btn.textContent = '🙈 Hide';
@@ -637,84 +760,156 @@
       }
     }
 
+    function updateGeminiSyncUI() {
+      const key = getActiveGeminiApiKey();
+      let lastSynced = '';
+      try {
+        lastSynced = localStorage.getItem('shipcheck_gemini_last_synced') || '';
+      } catch {}
+      const dot = document.getElementById('geminiSyncStatusDot');
+      const hdrText = document.getElementById('headerGeminiSyncText');
+      const cardDot = document.getElementById('syncCardDot');
+      const detail = document.getElementById('geminiSyncDetailedStatus');
+      const sub = document.getElementById('geminiSyncSubStatus');
+      const lastEl = document.getElementById('lastSyncedTimestamp');
+
+      if (lastEl) {
+        lastEl.textContent = lastSynced || 'Not yet synced';
+      }
+
+      if (key) {
+        if (dot) dot.className = 'w-2 h-2 rounded-full bg-emerald-400 animate-pulse';
+        if (hdrText) hdrText.textContent = '🔑 Gemini Synced ✓';
+        if (cardDot) cardDot.className = 'w-2.5 h-2.5 rounded-full bg-emerald-400 shadow-[0_0_8px_rgba(52,211,153,0.9)]';
+        if (detail) {
+          detail.textContent = 'SYNCED & READY';
+          detail.className = 'text-sm font-extrabold text-emerald-400 tracking-tight';
+        }
+        if (sub) {
+          sub.textContent = `Key ${key.slice(0, 6)}...${key.slice(-4)} saved`;
+        }
+      } else {
+        if (dot) dot.className = 'w-2 h-2 rounded-full bg-amber-400';
+        if (hdrText) hdrText.textContent = '🔑 Gemini Sync';
+        if (cardDot) cardDot.className = 'w-2.5 h-2.5 rounded-full bg-amber-400 shadow-[0_0_8px_rgba(251,191,36,0.85)]';
+        if (detail) {
+          detail.textContent = 'NOT SYNCED';
+          detail.className = 'text-sm font-extrabold text-white tracking-tight';
+        }
+        if (sub) {
+          sub.textContent = 'Enter Gemini API key below';
+        }
+      }
+    }
+
     async function testAndSaveGeminiKey() {
-      const rawKey = document.getElementById('geminiApiKeyInput').value.trim();
-      if (!rawKey) {
-        showToast('Please paste your Google Gemini API key first!', '⚠️');
+      const inp = document.getElementById('geminiApiKeyInput');
+      const key = (inp ? inp.value : '').trim();
+      if (!key) {
+        showToast('Please paste your Google Gemini API Key first.', '⚠️');
         return;
       }
       const btn = document.getElementById('testAndSyncBtn');
-      const origLabel = btn.textContent;
-      btn.textContent = '⏳ Testing Sync...';
-      btn.disabled = true;
+      const detail = document.getElementById('geminiSyncDetailedStatus');
+      const sub = document.getElementById('geminiSyncSubStatus');
+      const durLabel = document.getElementById('syncDurationLabel');
+      const msLabel = document.getElementById('livePingMsLabel');
+      const qualLabel = document.getElementById('livePingQualityLabel');
+
+      if (btn) {
+        btn.disabled = true;
+        btn.innerHTML = '<span>⏳ Syncing & Testing...</span>';
+      }
+      if (detail) {
+        detail.textContent = 'CONNECTING...';
+        detail.className = 'text-sm font-extrabold text-cyan-300 tracking-tight';
+      }
+      if (sub) sub.textContent = 'Verifying API key with Gemini';
+
+      const startedAt = performance.now();
 
       try {
-        const res = await fetch(
-          `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${encodeURIComponent(rawKey)}`,
-          {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({
-              contents: [{ role: 'user', parts: [{ text: 'Reply with OK' }] }],
-              generationConfig: { temperature: 0.0, maxOutputTokens: 5 }
-            })
-          }
-        );
+        const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${encodeURIComponent(key)}`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            contents: [{ parts: [{ text: 'Reply with OK' }] }],
+            generationConfig: { maxOutputTokens: 10, temperature: 0 }
+          })
+        });
+        const durationMs = Math.max(1, Math.round(performance.now() - startedAt));
         const data = await res.json();
         if (!res.ok || data.error) {
-          throw new Error(data?.error?.message || `HTTP ${res.status}`);
+          throw new Error(data.error?.message || `HTTP ${res.status}`);
         }
-        localStorage.setItem('shipcheck_gemini_api_key', rawKey);
-        renderGeminiSyncStatus();
-        closeGeminiSyncModal();
-        showToast('Google Gemini 3 Flash Synced & Verified 100%!', '✅');
+        const nowStr = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+        try {
+          localStorage.setItem('shipcheck_gemini_api_key', key);
+          localStorage.setItem('shipcheck_gemini_last_synced', nowStr);
+        } catch {}
+        if (durLabel) durLabel.textContent = `${durationMs} ms`;
+        if (msLabel) msLabel.textContent = `${durationMs} ms`;
+        if (qualLabel) qualLabel.textContent = 'Good • Live Ping';
+        applyPingAmbientTheme(durationMs, 'ok');
+        updateGeminiSyncUI();
+        showToast(`Google Gemini AI Synced in ${durationMs} ms!`, '✅');
+        setTimeout(() => closeGeminiSyncModal(), 650);
       } catch (err) {
-        showToast(`Sync Failed: ${err.message}`, '❌');
+        const durationMs = Math.max(1, Math.round(performance.now() - startedAt));
+        if (durLabel) durLabel.textContent = `${durationMs} ms`;
+        if (detail) {
+          detail.textContent = 'SYNC FAILED';
+          detail.className = 'text-sm font-extrabold text-rose-400 tracking-tight';
+        }
+        if (sub) sub.textContent = err.message;
+        applyPingAmbientTheme(durationMs, 'error');
+        showToast(`Gemini Sync Failed: ${err.message}`, '🚨');
       } finally {
-        btn.textContent = origLabel;
-        btn.disabled = false;
+        if (btn) {
+          btn.disabled = false;
+          btn.innerHTML = '<span>⚡ Connect & Sync Gemini AI</span>';
+        }
       }
     }
 
     function clearSavedGeminiKey() {
-      localStorage.removeItem('shipcheck_gemini_api_key');
-      document.getElementById('geminiApiKeyInput').value = '';
-      renderGeminiSyncStatus();
-      showToast('Gemini API Key disconnected from this browser.', 'ℹ️');
+      try {
+        localStorage.removeItem('shipcheck_gemini_api_key');
+        localStorage.removeItem('shipcheck_gemini_last_synced');
+      } catch {}
+      const inp = document.getElementById('geminiApiKeyInput');
+      const durLabel = document.getElementById('syncDurationLabel');
+      if (inp) inp.value = '';
+      if (durLabel) durLabel.textContent = '—';
+      updateGeminiSyncUI();
+      showToast('Gemini API key disconnected from this browser.', 'ℹ️');
     }
 
-    function renderModeNav() {
-      const s = getActiveSet();
-      const nav = document.getElementById('modeNavContainer');
-      nav.innerHTML = CHECK_MODES_META.map(m => {
-        const isActive = s.activeMode === m.id;
-        const res = (s.modeResults && s.modeResults[m.id]) || [];
-        const errCnt = res.filter(r => r.status === 'MISMATCH').length;
-
-        let badge = `<span class="text-[10px] font-mono text-slate-500">Free Switch</span>`;
-        if (res.length > 0) {
-          badge = errCnt === 0
-            ? `<span class="text-[10px] font-extrabold px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-300">100% ✓</span>`
-            : `<span class="text-[10px] font-extrabold px-1.5 py-0.5 rounded bg-rose-500/20 text-rose-300">${errCnt} Err</span>`;
+    async function handleGlobalScreenshotPaste(e) {
+      const items = e.clipboardData?.items;
+      if (!items) return;
+      for (const item of items) {
+        if (item.type && item.type.startsWith('image/')) {
+          e.preventDefault();
+          const file = item.getAsFile();
+          const s = getActiveSet();
+          const targetDocKey = appState.lastFocusedDocKey || getDefaultDocKeyForMode(s.activeMode);
+          if (file && s.docs[targetDocKey]) {
+            await processUploadedFile(file, targetDocKey);
+          }
+          break;
         }
-
-        return `
-          <button type="button" onclick="setCheckMode('${m.id}')" class="px-3 py-2 rounded-xl border text-left transition flex items-center justify-between gap-2 ${
-            isActive
-              ? 'bg-emerald-500/15 border-emerald-500 text-white shadow-sm'
-              : 'bg-slate-900/80 border-slate-800 text-slate-400 hover:text-slate-200 hover:border-slate-700'
-          }">
-            <span class="text-xs font-extrabold truncate">${m.short}</span>
-            ${badge}
-          </button>
-        `;
-      }).join('');
-
-      const activeMeta = CHECK_MODES_META.find(m => m.id === s.activeMode);
-      document.getElementById('runModeAuditBtnLabel').textContent = `Check: ${activeMeta.short.replace(/^\d+\.\s*/, '')} (100%)`;
+      }
     }
 
-    function setCheckMode(modeId) {
+    function getDefaultDocKeyForMode(modeId) {
+      if (modeId === 'lc_vs_pi') return 'lc';
+      if (modeId === 'master_vs_all') return getActiveSet().masterTargetChoice || 'master';
+      if (modeId === 'bluesheet_check') return 'bluesheet';
+      return getActiveSet().blTargetChoice || 'obl';
+    }
+
+    function switchCheckMode(modeId) {
       const s = getActiveSet();
       s.activeMode = modeId;
       appState.lastFocusedDocKey = getDefaultDocKeyForMode(modeId);
@@ -728,346 +923,27 @@
       renderAll();
     }
 
+    function setBlTargetChoice(choice) {
+      const s = getActiveSet();
+      s.blTargetChoice = choice;
+      appState.lastFocusedDocKey = choice;
+      renderAll();
+    }
+
     function toggleLanguage() {
-      appState.bilingual = !appState.bilingual;
+      appState.lang = appState.lang === 'BOTH' ? 'EN' : 'BOTH';
+      const lbl = document.getElementById('langLabel');
+      if (lbl) lbl.textContent = appState.lang === 'BOTH' ? 'EN + සිංහල' : 'English Only';
       renderAll();
     }
 
-    function renderModeGuidanceAndWorkspace() {
-      const s = getActiveSet();
-      const meta = CHECK_MODES_META.find(m => m.id === s.activeMode);
-
-      document.getElementById('modeGuidanceBanner').innerHTML = `
-        <div class="flex flex-col md:flex-row md:items-center justify-between gap-3">
-          <div>
-            <div class="flex flex-wrap items-center gap-2 mb-1">
-              <span class="text-[11px] font-extrabold uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">
-                FREE-SWITCH CHECK MODE
-              </span>
-              <span class="text-[11px] font-bold text-amber-300">🟡 L/C checks ONLY Highlighted text</span>
-              <span class="text-[11px] font-semibold text-indigo-300">• Permanent Company Profile Active</span>
-            </div>
-            <h2 class="text-base sm:text-lg font-extrabold text-white">${escapeHtml(meta.titleEn)}</h2>
-            ${appState.bilingual ? `<p class="text-xs font-medium text-emerald-300 mt-0.5">${escapeHtml(meta.titleSi)}</p>` : ''}
-            <p class="text-xs text-slate-400 mt-1">${escapeHtml(meta.descEn)}</p>
-          </div>
-          <div class="shrink-0">
-            <button type="button" onclick="runActiveModeAudit()" class="px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-emerald-500/40 text-emerald-300 font-extrabold text-xs transition">
-              🔍 Open Pop-Up 100% Audit →
-            </button>
-          </div>
-        </div>
-      `;
-
-      const ws = document.getElementById('modeWorkspaceContainer');
-
-      if (s.activeMode === 'lc_vs_pi') {
-        ws.innerHTML = `
-          <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
-            ${renderDocCardHtml('lc', {
-              badge: 'REFERENCE • L/C (HIGHLIGHTED ONLY)',
-              accent: 'amber',
-              subtitle: 'Upload L/C PDF, Photo, or Screenshot — ONLY highlighted text is extracted & checked!',
-              isLcCard: true
-            })}
-            ${renderDocCardHtml('pi', {
-              badge: 'TARGET • PROFORMA INVOICE',
-              accent: 'emerald',
-              subtitle: 'Verified 100% against L/C Highlights & Permanent Company Name/Address'
-            })}
-          </div>
-        `;
-      } else if (s.activeMode === 'master_vs_all') {
-        const targetChoice = s.masterTargetChoice || 'master';
-        ws.innerHTML = `
-          <div class="grid grid-cols-1 xl:grid-cols-12 gap-5">
-            <div class="xl:col-span-5 flex flex-col gap-3">
-              <div class="bg-slate-900 border border-slate-800 rounded-2xl p-2.5 flex items-center justify-between gap-2">
-                <span class="text-xs font-bold text-slate-300 pl-1">Target Document to Check:</span>
-                <div class="flex items-center gap-1.5">
-                  <button type="button" onclick="setMasterTargetChoice('master')" class="px-3 py-1.5 rounded-xl text-xs font-extrabold transition ${
-                    targetChoice === 'master' ? 'bg-emerald-500 text-slate-950' : 'bg-slate-800 text-slate-300 hover:bg-slate-700'
-                  }">📄 Master Final Doc</button>
-                  <button type="button" onclick="setMasterTargetChoice('hbl')" class="px-3 py-1.5 rounded-xl text-xs font-extrabold transition ${
-                    targetChoice === 'hbl' ? 'bg-emerald-500 text-slate-950' : 'bg-slate-800 text-slate-300 hover:bg-slate-700'
-                  }">🚢 HBL Draft</button>
-                </div>
-              </div>
-              ${renderDocCardHtml(targetChoice, {
-                badge: targetChoice === 'master' ? 'PRIMARY TARGET • MASTER FINAL DOC' : 'PRIMARY TARGET • HBL',
-                accent: 'emerald',
-                subtitle: 'Upload PDF, Excel (.xlsx), Word, Photo, or Screenshot (Ctrl+V) — audited 100% against all right-side sources',
-                tall: true
-              })}
-            </div>
-
-            <div class="xl:col-span-7 grid grid-cols-1 md:grid-cols-2 gap-4">
-              ${renderDocCardHtml('lc', {
-                badge: 'REF 1 • L/C (HIGHLIGHTED ONLY)',
-                accent: 'amber',
-                subtitle: 'Checks ONLY the highlighted L/C clauses',
-                isLcCard: true
-              })}
-              ${renderDocCardHtml('inspection', {
-                badge: 'REF 2 • INSPECTION CERT',
-                accent: 'sky',
-                subtitle: 'Select JAAI, Bureau Veritas, or JAVIC below',
-                showAgencySelector: true
-              })}
-              ${renderDocCardHtml('ec', {
-                badge: 'REF 3 • JAPANESE EC (AUTO-TRANSLATE)',
-                accent: 'rose',
-                subtitle: 'Auto-translates Japanese EC to English for 100% exact check',
-                isJapaneseEc: true
-              })}
-              ${renderDocCardHtml('obl', {
-                badge: 'REF 4 • ORIGINAL BL / BL',
-                accent: 'sky',
-                subtitle: 'Upload Original BL / Draft BL PDF, Photo, or Screenshot'
-              })}
-              ${renderDocCardHtml('pi', {
-                badge: 'REF 5 • PROFORMA INVOICE',
-                accent: 'sky',
-                subtitle: 'Shared automatically from Tab 1'
-              })}
-              ${renderDocCardHtml(targetChoice === 'master' ? 'hbl' : 'master', {
-                badge: targetChoice === 'master' ? 'REF 6 • HBL' : 'REF 6 • MASTER FINAL DOC',
-                accent: 'sky',
-                subtitle: 'Additional cross-reference document'
-              })}
-            </div>
-          </div>
-        `;
-      } else if (s.activeMode === 'bluesheet_check') {
-        ws.innerHTML = `
-          <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
-            <div class="lg:col-span-6">
-              ${renderDocCardHtml('bluesheet', {
-                badge: 'TARGET • BLUE SHEET',
-                accent: 'sky',
-                subtitle: 'Upload Blue Sheet PDF, Excel, Photo, or Paste Screenshot (Ctrl+V)',
-                tall: true
-              })}
-            </div>
-            <div class="lg:col-span-6 flex flex-col gap-4">
-              ${renderDocCardHtml('obl', {
-                badge: 'REF 1 • ORIGINAL BL',
-                accent: 'emerald',
-                subtitle: 'Original Bill of Lading — 100% character & space baseline'
-              })}
-              ${renderDocCardHtml('lc', {
-                badge: 'REF 2 • L/C (HIGHLIGHTED ONLY)',
-                accent: 'amber',
-                subtitle: 'Checks ONLY the highlighted clauses from L/C',
-                isLcCard: true
-              })}
-            </div>
-          </div>
-        `;
-      } else if (s.activeMode === 'custom_2doc') {
-        ws.innerHTML = `
-          <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
-            ${renderDocCardHtml('customRef', {
-              badge: 'DOCUMENT A • 100% EXACT BASELINE',
-              accent: 'amber',
-              subtitle: 'Upload or paste the master reference document (PDF, Excel, Word, Photo, Screenshot)',
-              tall: true
-            })}
-            ${renderDocCardHtml('customTarget', {
-              badge: 'DOCUMENT B • DOCUMENT TO VERIFY & AMEND',
-              accent: 'emerald',
-              subtitle: 'Every character and space in Doc B will be checked 100% against Doc A (+ Company Profile)',
-              tall: true
-            })}
-          </div>
-        `;
-      }
-    }
-
-    function renderDocCardHtml(docKey, opts = {}) {
-      const s = getActiveSet();
-      const doc = s.docs[docKey];
-      const isFocused = appState.lastFocusedDocKey === docKey;
-      const borderFocus = isFocused ? 'ring-2 ring-emerald-500/50 border-emerald-500/60' : 'border-slate-800';
-      const rows = opts.tall ? 13 : 6;
-
-      const badgeColors = {
-        emerald: 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30',
-        amber: 'bg-amber-500/15 text-amber-300 border-amber-500/30',
-        sky: 'bg-sky-500/15 text-sky-300 border-sky-500/30',
-        rose: 'bg-rose-500/15 text-rose-300 border-rose-500/30'
-      };
-
-      return `
-        <div onclick="setFocusedDoc('${docKey}')" class="bg-slate-900 border ${borderFocus} rounded-2xl p-4 flex flex-col gap-2.5 transition">
-          <div class="flex flex-wrap items-center justify-between gap-2">
-            <div>
-              <span class="text-[10px] font-extrabold uppercase tracking-wider px-2 py-0.5 rounded-full border ${badgeColors[opts.accent || 'sky']}">
-                ${opts.badge}
-              </span>
-              <h3 class="text-sm font-extrabold text-white mt-1">${escapeHtml(doc.label)}</h3>
-              <p class="text-[11px] text-slate-400">${escapeHtml(opts.subtitle || '')}</p>
-            </div>
-            <div class="flex items-center gap-1.5">
-              <label class="cursor-pointer px-2.5 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-bold text-emerald-300 transition">
-                📂 Upload
-                <input type="file" accept=".pdf,.xlsx,.xls,.csv,.docx,.txt,.png,.jpg,.jpeg,.webp" onchange="handleFileInput(event, '${docKey}')" class="hidden" />
-              </label>
-              <button type="button" onclick="pasteScreenshotFromButton('${docKey}', event)" class="px-2.5 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-bold text-sky-300 transition" title="Paste Screenshot from Clipboard">
-                📸 Paste
-              </button>
-              <button type="button" onclick="toggleDocWhitespace('${docKey}', event)" class="px-2 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-mono text-slate-300" title="Toggle space dots">
-                ·
-              </button>
-            </div>
-          </div>
-
-          ${opts.showAgencySelector ? `
-            <div class="bg-slate-950 border border-slate-800 rounded-xl p-2 flex items-center justify-between gap-2">
-              <span class="text-xs font-bold text-slate-300">Agency:</span>
-              <div class="flex items-center gap-1">
-                ${['JAAI', 'BUREAU VERITAS', 'JAVIC'].map(ag => `
-                  <button type="button" onclick="setInspectionAgency('${ag}', event)" class="px-2.5 py-1 rounded-lg text-[11px] font-extrabold transition ${
-                    s.inspectionAgency === ag ? 'bg-emerald-500 text-slate-950' : 'bg-slate-800 text-slate-300 hover:bg-slate-700'
-                  }">${ag}</button>
-                `).join('')}
-              </div>
-            </div>
-          ` : ''}
-
-          <div class="flex items-center justify-between text-[11px] bg-slate-950 px-3 py-1.5 rounded-xl border border-slate-800">
-            <span class="font-mono text-slate-300 truncate">${escapeHtml(doc.fileName)}</span>
-            <span class="font-mono text-slate-500 shrink-0 ml-2">${doc.text.length} chars</span>
-          </div>
-
-          ${doc.wsMode ? `
-            <div class="w-full bg-slate-950 border border-sky-500/40 rounded-xl p-3 font-mono text-xs text-slate-100 leading-relaxed whitespace-pre-wrap overflow-auto max-h-[240px]">${formatVisibleWhitespace(doc.text)}</div>
-          ` : `
-            <textarea oninput="updateDocText('${docKey}', this.value)" onfocus="setFocusedDoc('${docKey}')" rows="${opts.isLcCard ? 4 : rows}" class="w-full bg-slate-950 border border-slate-800 focus:border-emerald-500 rounded-xl p-3 font-mono text-xs text-slate-100 leading-relaxed outline-none resize-y" placeholder="${opts.isLcCard ? 'Upload L/C PDF/Photo/Screenshot or paste text (wrap highlights in ==text==)...' : 'Upload PDF/Excel/Word/Photo, press Ctrl+V to paste a screenshot, or paste text here...'}">${escapeHtml(doc.text)}</textarea>
-          `}
-
-          ${opts.isLcCard ? `
-            <div class="bg-amber-950/25 border border-amber-500/40 rounded-xl p-3 space-y-2">
-              <div class="flex flex-wrap items-center justify-between gap-2">
-                <div>
-                  <span class="text-xs font-extrabold text-amber-300 block">🟡 EXTRACTED HIGHLIGHTED L/C CLAUSES (ONLY THESE ARE CHECKED!)</span>
-                  <span class="text-[10px] text-amber-200/75">Un-highlighted L/C text is ignored. Edit or paste only highlighted lines below if needed.</span>
-                </div>
-                <button type="button" onclick="extractLcHighlightsFromRaw(event)" class="px-2.5 py-1 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 font-extrabold text-[11px] transition shrink-0">
-                  ✨ Extract Highlights
-                </button>
-              </div>
-              <textarea oninput="updateLcHighlightedText(this.value)" rows="5" class="w-full bg-slate-950 border border-amber-500/30 focus:border-amber-400 rounded-lg p-2.5 font-mono text-xs text-amber-100 leading-relaxed outline-none" placeholder="Highlighted L/C clauses appear here automatically when you upload an L/C image/PDF or mark text with ==...== ...">${escapeHtml(doc.highlightedText)}</textarea>
-            </div>
-          ` : ''}
-
-          ${opts.isJapaneseEc ? `
-            <div class="bg-rose-950/20 border border-rose-500/30 rounded-xl p-3 space-y-2">
-              <div class="flex items-center justify-between gap-2">
-                <span class="text-xs font-extrabold text-rose-300">🇯🇵 → 🇬🇧 Translated English EC (Used for 100% Check)</span>
-                <button type="button" onclick="translateJapaneseEcNow(event)" class="px-3 py-1 rounded-lg bg-rose-500 hover:bg-rose-400 text-white font-extrabold text-[11px] transition">
-                  🌐 Translate EC to English
-                </button>
-              </div>
-              <textarea oninput="updateEcTranslatedText(this.value)" rows="5" class="w-full bg-slate-950 border border-slate-800 focus:border-rose-400 rounded-lg p-2.5 font-mono text-xs text-emerald-200 leading-relaxed outline-none" placeholder="English translation of Japanese EC appears here automatically (editable)...">${escapeHtml(doc.translatedText)}</textarea>
-            </div>
-          ` : ''}
-        </div>
-      `;
-    }
-
-    function setFocusedDoc(docKey) {
-      appState.lastFocusedDocKey = docKey;
-    }
-
-    function updateDocText(docKey, val) {
-      const s = getActiveSet();
-      s.docs[docKey].text = val;
-      if (docKey === 'lc') {
-        const parsed = parseInlineHighlights(val);
-        if (parsed) s.docs.lc.highlightedText = parsed;
-      }
-      saveStateToStorage();
-    }
-
-    function updateLcHighlightedText(val) {
-      const s = getActiveSet();
-      s.docs.lc.highlightedText = val;
-      saveStateToStorage();
-    }
-
-    function updateEcTranslatedText(val) {
-      const s = getActiveSet();
-      s.docs.ec.translatedText = val;
-      saveStateToStorage();
-    }
-
-    function parseInlineHighlights(rawText) {
-      if (!rawText) return '';
-      const matches = [];
-      const tagRegex = /\[HIGHLIGHTED\]([\s\S]*?)\[\/HIGHLIGHTED\]|==([\s\S]*?)==/gi;
-      let m;
-      while ((m = tagRegex.exec(rawText)) !== null) {
-        const clean = (m[1] || m[2] || '').trim();
-        if (clean) matches.push(clean);
-      }
-      return matches.join('\n');
-    }
-
-    async function extractLcHighlightsFromRaw(event) {
-      if (event) event.stopPropagation();
-      const s = getActiveSet();
-      const raw = s.docs.lc.text.trim();
-      if (!raw) {
-        showToast('Please upload an L/C PDF/Photo or paste L/C text first!', '⚠️');
-        return;
-      }
-      const inlineFound = parseInlineHighlights(raw);
-      if (inlineFound) {
-        s.docs.lc.highlightedText = inlineFound;
-        renderAll();
-        showToast('Extracted highlighted L/C clauses!', '🟡');
-        return;
-      }
-      showToast('Extracting key/highlighted L/C clauses via Gemini 3 Flash...', '🤖');
-      try {
-        const prompt = `Extract ONLY the highlighted, marked, or key variable shipment clauses (L/C Number, Applicant, Beneficiary, Description of Goods, Chassis/Engine Nos, Ports, Amounts, Latest Shipment Date, Special Highlighted Conditions) from this L/C text. Ignore standard UCP600 boilerplate. Preserve 100% exact spelling, punctuation, capitalization, and spaces. Return plain lines only.\n\nL/C TEXT:\n${raw}`;
-        const res = await fetchWithBackoff(
-          `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${encodeURIComponent(getActiveGeminiApiKey())}`,
-          {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({
-              contents: [{ role: 'user', parts: [{ text: prompt }] }],
-              generationConfig: { temperature: 0.0 }
-            })
-          }
-        );
-        const data = await res.json();
-        s.docs.lc.highlightedText = (data?.candidates?.[0]?.content?.parts?.[0]?.text || raw).trim();
-        renderAll();
-        showToast('Highlighted L/C clauses updated!', '🟡');
-      } catch (err) {
-        s.docs.lc.highlightedText = raw;
-        renderAll();
-      }
-    }
-
-    function toggleDocWhitespace(docKey, event) {
-      event.stopPropagation();
-      const s = getActiveSet();
-      s.docs[docKey].wsMode = !s.docs[docKey].wsMode;
-      renderAll();
-    }
-
-    function setInspectionAgency(agency, event) {
-      event.stopPropagation();
-      getActiveSet().inspectionAgency = agency;
-      renderAll();
+    function updateShipmentName(val) {
+      getActiveSet().name = val;
+      renderShipmentSetTabs();
     }
 
     // =========================================================================
-    // 4. PERMANENT COMPANY PROFILE MODAL HANDLERS
+    // 3. PERMANENT COMPANY PROFILE MODAL (NAME & ADDRESS ONLY)
     // =========================================================================
     function openCompanyProfileModal() {
       const cp = appState.companyProfile;
@@ -1082,27 +958,409 @@
 
     function saveCompanyProfile() {
       appState.companyProfile = {
-        name: document.getElementById('compNameInput').value,
-        address: document.getElementById('compAddressInput').value
+        name: document.getElementById('compNameInput').value.trim(),
+        address: document.getElementById('compAddressInput').value.trim()
       };
+      try {
+        localStorage.setItem('shipcheck_permanent_company_v2', JSON.stringify(appState.companyProfile));
+      } catch {}
       closeCompanyProfileModal();
-      renderAll();
-      showToast('Company Name & Address saved permanently!', '🏢');
+      renderCompanySummary();
+      showToast('Permanent Company Name & Address saved & active for 100% auto-checking!', '🏢');
+    }
+
+    function renderCompanySummary() {
+      const cp = appState.companyProfile;
+      const strip = document.getElementById('companySummaryStrip');
+      const btnText = document.getElementById('headerCompanyBtnText');
+      if (!strip || !btnText) return;
+      if (cp.name || cp.address) {
+        const preview = [cp.name, cp.address].filter(Boolean).join(' • ');
+        strip.textContent = preview.length > 78 ? preview.slice(0, 78) + '...' : preview;
+        strip.className = 'text-xs font-mono text-emerald-300 font-bold';
+        btnText.textContent = 'Company Profile ✓';
+      } else {
+        strip.textContent = 'Not set yet — click "Permanent Company Profile" to save your Company Name & Address once';
+        strip.className = 'text-xs font-mono text-amber-300';
+        btnText.textContent = 'Permanent Company Profile';
+      }
     }
 
     // =========================================================================
-    // 5. UNIVERSAL FILE & SCREENSHOT PARSER + GEMINI VISION & EC TRANSLATOR
+    // 4. MASTER UI RENDERING
+    // =========================================================================
+    function renderAll() {
+      renderShipmentSetTabs();
+      renderModeNavigation();
+      renderCompanySummary();
+      const s = getActiveSet();
+      const nameInp = document.getElementById('shipmentNameInput');
+      if (nameInp && nameInp.value !== s.name) {
+        nameInp.value = s.name;
+      }
+      renderModeGuidance();
+      renderModeWorkspace();
+    }
+
+    function renderShipmentSetTabs() {
+      const container = document.getElementById('shipmentSetTabs');
+      if (!container) return;
+      container.innerHTML = appState.sets.map((set, idx) => {
+        const isActive = idx === appState.activeSetIndex;
+        const loadedCount = Object.values(set.docs).filter(d => (d.text && d.text.trim()) || d.base64Data).length;
+        return `
+          <button type="button" onclick="switchShipmentSet(${idx})"
+            class="px-3 py-1.5 rounded-lg text-xs font-bold transition flex items-center gap-1.5 whitespace-nowrap ${
+              isActive
+                ? 'bg-emerald-500 text-slate-950 shadow-sm'
+                : 'text-slate-400 hover:text-white hover:bg-slate-900'
+            }">
+            <span class="w-1.5 h-1.5 rounded-full ${loadedCount > 0 ? (isActive ? 'bg-slate-950' : 'bg-emerald-400') : 'bg-slate-600'}"></span>
+            <span>Set ${idx + 1}</span>
+            ${loadedCount > 0 ? `<span class="text-[10px] opacity-80">(${loadedCount})</span>` : ''}
+          </button>
+        `;
+      }).join('');
+    }
+
+    function renderModeNavigation() {
+      const s = getActiveSet();
+      const nav = document.getElementById('modeNavContainer');
+      if (!nav) return;
+      nav.innerHTML = CHECK_MODES_META.map(mode => {
+        const isActive = s.activeMode === mode.id;
+        return `
+          <button type="button" onclick="switchCheckMode('${mode.id}')"
+            class="px-3.5 py-2.5 rounded-xl border text-left transition flex items-center justify-between gap-2 ${
+              isActive
+                ? 'bg-emerald-500/15 border-emerald-500 text-emerald-300 shadow-sm'
+                : 'bg-slate-900/70 border-slate-800 text-slate-300 hover:border-slate-700 hover:bg-slate-900'
+            }">
+            <span class="text-xs font-extrabold truncate">${mode.short}</span>
+            <span class="text-[10px] px-1.5 py-0.5 rounded font-bold shrink-0 ${
+              isActive ? 'bg-emerald-500 text-slate-950' : 'bg-slate-800 text-slate-400'
+            }">Free Switch</span>
+          </button>
+        `;
+      }).join('');
+    }
+
+    function renderModeGuidance() {
+      const s = getActiveSet();
+      const mode = CHECK_MODES_META.find(m => m.id === s.activeMode) || CHECK_MODES_META[0];
+      const btnLbl = document.getElementById('runModeAuditBtnLabel');
+      if (btnLbl) btnLbl.textContent = `Check: ${mode.short.replace(/^\d+\.\s*/, '')} (100%)`;
+
+      const banner = document.getElementById('modeGuidanceBanner');
+      if (!banner) return;
+      banner.innerHTML = `
+        <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+          <div>
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-1">
+              <span class="text-[11px] font-extrabold uppercase tracking-wider px-2.5 py-0.5 rounded-md bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">FREE-SWITCH CHECK MODE</span>
+              <span class="text-xs text-amber-300 font-bold">🟡 L/C checks ONLY Highlighted text</span>
+              <span class="text-xs text-indigo-300 font-bold">• Permanent Company Profile Active</span>
+              <span class="text-xs text-sky-300 font-bold">• Punctuation Ignored (Letters, Numbers & Spaces Checked)</span>
+            </div>
+            <h2 class="text-base sm:text-lg font-extrabold text-white">${escapeHtml(mode.titleEn)}</h2>
+            ${appState.lang === 'BOTH' ? `<p class="text-xs sm:text-sm text-emerald-300/90 font-medium mt-0.5">${escapeHtml(mode.titleSi)}</p>` : ''}
+            <p class="text-xs text-slate-400 mt-1">${escapeHtml(mode.descEn)}</p>
+          </div>
+          <div class="flex items-center gap-2 shrink-0">
+            <button type="button" onclick="openAuditPopupWithCurrentResults()" class="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-bold text-sky-300 transition">
+              🔍 Open Pop-Up 100% Audit →
+            </button>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderModeWorkspace() {
+      const s = getActiveSet();
+      const ws = document.getElementById('modeWorkspaceContainer');
+      if (!ws) return;
+
+      if (s.activeMode === 'lc_vs_pi') {
+        ws.innerHTML = `
+          <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+            ${renderDocCardHtml('lc', {
+              badge: 'REFERENCE • L/C (HIGHLIGHTED ONLY)',
+              accent: 'amber',
+              subtitle: 'Upload L/C PDF, Photo, or Screenshot — ONLY highlighted text is extracted & checked!',
+              isLcCard: true
+            })}
+            ${renderDocCardHtml('pi', {
+              badge: 'TARGET • PROFORMA INVOICE',
+              accent: 'emerald',
+              subtitle: 'Verified 100% against L/C Highlights & Permanent Company Name/Address (punctuation ignored)'
+            })}
+          </div>
+        `;
+      } else if (s.activeMode === 'master_vs_all') {
+        const targetChoice = s.masterTargetChoice || 'master';
+        ws.innerHTML = `
+          <div class="grid grid-cols-1 xl:grid-cols-12 gap-5">
+            <div class="xl:col-span-5 flex flex-col gap-3">
+              <div class="bg-slate-900 border border-slate-800 rounded-2xl p-2.5 flex items-center justify-between gap-2">
+                <span class="text-xs font-bold text-slate-300 pl-1">Document to Check:</span>
+                <div class="flex items-center gap-1.5">
+                  <button type="button" onclick="setMasterTargetChoice('master')" class="px-3 py-1.5 rounded-xl text-xs font-extrabold transition ${
+                    targetChoice === 'master' ? 'bg-emerald-500 text-slate-950' : 'bg-slate-800 text-slate-300 hover:bg-slate-700'
+                  }">📄 Master Final Doc</button>
+                  <button type="button" onclick="setMasterTargetChoice('hbl')" class="px-3 py-1.5 rounded-xl text-xs font-extrabold transition ${
+                    targetChoice === 'hbl' ? 'bg-emerald-500 text-slate-950' : 'bg-slate-800 text-slate-300 hover:bg-slate-700'
+                  }">🚢 HBL Draft</button>
+                </div>
+              </div>
+              ${renderDocCardHtml(targetChoice, {
+                badge: targetChoice === 'master' ? 'TARGET • PREPARED MASTER DOC' : 'TARGET • HBL DRAFT',
+                accent: 'emerald',
+                subtitle: 'Checked 100% (letters, numbers & spaces; punctuation ignored) against all reference documents on the right',
+                tall: true
+              })}
+            </div>
+
+            <div class="xl:col-span-7 grid grid-cols-1 md:grid-cols-2 gap-4">
+              ${renderDocCardHtml('lc', {
+                badge: 'REF 1 • L/C (HIGHLIGHTED ONLY)',
+                accent: 'amber',
+                subtitle: 'ONLY highlighted L/C clauses are checked',
+                isLcCard: true
+              })}
+              ${renderDocCardHtml('inspection', {
+                badge: 'REF 2 • JAAI / BV / JAVIC',
+                accent: 'sky',
+                subtitle: 'Select Inspection Authority below',
+                hasAgencySelector: true
+              })}
+              ${renderDocCardHtml('ec', {
+                badge: 'REF 3 • EC (JAPANESE -> ENGLISH)',
+                accent: 'indigo',
+                subtitle: 'Auto-translates Japanese Export Certificate to exact English',
+                isEcCard: true
+              })}
+              ${renderDocCardHtml('obl', {
+                badge: 'REF 4 • ORIGINAL BL / BL',
+                accent: 'sky',
+                subtitle: 'Original Bill of Lading / Carrier BL'
+              })}
+              ${renderDocCardHtml('pi', {
+                badge: 'REF 5 • PROFORMA INVOICE',
+                accent: 'sky',
+                subtitle: 'Proforma Invoice Reference'
+              })}
+              ${targetChoice === 'master'
+                ? renderDocCardHtml('hbl', {
+                    badge: 'REF 6 • HBL DRAFT (OPTIONAL)',
+                    accent: 'sky',
+                    subtitle: 'Include HBL in cross-check if uploaded'
+                  })
+                : renderDocCardHtml('master', {
+                    badge: 'REF 6 • MASTER DOC (OPTIONAL)',
+                    accent: 'sky',
+                    subtitle: 'Include Master Doc in cross-check if uploaded'
+                  })
+              }
+            </div>
+          </div>
+        `;
+      } else if (s.activeMode === 'bluesheet_check') {
+        ws.innerHTML = `
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+            <div class="lg:col-span-6">
+              ${renderDocCardHtml('bluesheet', {
+                badge: 'TARGET • BLUE SHEET',
+                accent: 'emerald',
+                subtitle: 'Checked 100% against Original BL, L/C Highlighted Clauses & Permanent Company Profile',
+                tall: true
+              })}
+            </div>
+            <div class="lg:col-span-6 flex flex-col gap-4">
+              ${renderDocCardHtml('obl', {
+                badge: 'REFERENCE 1 • ORIGINAL BL',
+                accent: 'sky',
+                subtitle: 'Original Bill of Lading'
+              })}
+              ${renderDocCardHtml('lc', {
+                badge: 'REFERENCE 2 • L/C (HIGHLIGHTED ONLY)',
+                accent: 'amber',
+                subtitle: 'ONLY highlighted L/C clauses are checked',
+                isLcCard: true
+              })}
+            </div>
+          </div>
+        `;
+      } else if (s.activeMode === 'bl_vs_lc') {
+        const blChoice = s.blTargetChoice || 'obl';
+        ws.innerHTML = `
+          <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+            ${renderDocCardHtml('lc', {
+              badge: 'REFERENCE • L/C (HIGHLIGHTED ONLY)',
+              accent: 'amber',
+              subtitle: 'Upload L/C PDF, Photo, or Screenshot — ONLY highlighted text is extracted & checked!',
+              isLcCard: true
+            })}
+            <div class="flex flex-col gap-3">
+              <div class="bg-slate-900 border border-slate-800 rounded-2xl p-2.5 flex items-center justify-between gap-2">
+                <span class="text-xs font-bold text-slate-300 pl-1">BL Document to Check:</span>
+                <div class="flex items-center gap-1.5">
+                  <button type="button" onclick="setBlTargetChoice('obl')" class="px-3 py-1.5 rounded-xl text-xs font-extrabold transition ${
+                    blChoice === 'obl' ? 'bg-emerald-500 text-slate-950' : 'bg-slate-800 text-slate-300 hover:bg-slate-700'
+                  }">📜 Original BL</button>
+                  <button type="button" onclick="setBlTargetChoice('hbl')" class="px-3 py-1.5 rounded-xl text-xs font-extrabold transition ${
+                    blChoice === 'hbl' ? 'bg-emerald-500 text-slate-950' : 'bg-slate-800 text-slate-300 hover:bg-slate-700'
+                  }">🚢 HBL Draft</button>
+                </div>
+              </div>
+              ${renderDocCardHtml(blChoice, {
+                badge: blChoice === 'obl' ? 'TARGET • ORIGINAL BL' : 'TARGET • HBL',
+                accent: 'emerald',
+                subtitle: 'Verified 100% against Highlighted L/C Clauses & Permanent Company Name/Address'
+              })}
+            </div>
+          </div>
+        `;
+      }
+    }
+
+    function renderDocCardHtml(docKey, opts = {}) {
+      const s = getActiveSet();
+      const doc = s.docs[docKey];
+      const borderClass = opts.accent === 'emerald'
+        ? 'border-emerald-500/40'
+        : opts.accent === 'amber'
+          ? 'border-amber-500/40'
+          : opts.accent === 'indigo'
+            ? 'border-indigo-500/40'
+            : 'border-slate-800';
+      const badgeClass = opts.accent === 'emerald'
+        ? 'bg-emerald-500/15 text-emerald-300'
+        : opts.accent === 'amber'
+          ? 'bg-amber-500/15 text-amber-300'
+          : opts.accent === 'indigo'
+            ? 'bg-indigo-500/15 text-indigo-300'
+            : 'bg-sky-500/15 text-sky-300';
+
+      const rows = opts.tall ? 12 : 6;
+
+      return `
+        <div onclick="appState.lastFocusedDocKey='${docKey}'" class="bg-slate-900 border ${borderClass} rounded-2xl p-4 flex flex-col gap-2.5 transition hover:border-slate-700">
+          <div class="flex flex-wrap items-start justify-between gap-2">
+            <div>
+              <span class="text-[10px] font-extrabold uppercase tracking-wider px-2 py-0.5 rounded ${badgeClass}">${opts.badge}</span>
+              <h3 class="text-sm font-extrabold text-white mt-1">${escapeHtml(doc.label)}</h3>
+              <p class="text-[11px] text-slate-400">${escapeHtml(opts.subtitle || '')}</p>
+            </div>
+            <div class="flex items-center gap-1.5 shrink-0">
+              <label class="cursor-pointer px-2.5 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-[11px] font-bold text-amber-300 transition">
+                📁 Upload
+                <input type="file" class="hidden" accept=".pdf,.xlsx,.xls,.csv,.docx,.doc,.txt,image/*" onchange="handleFileInput(event, '${docKey}')" />
+              </label>
+              <button type="button" onclick="pasteFromClipboardToDoc('${docKey}')" class="px-2.5 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-[11px] font-bold text-sky-300 transition" title="Paste Text or Screenshot">
+                📋 Paste
+              </button>
+              <button type="button" onclick="toggleDocSpaces('${docKey}')" class="px-2.5 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-[11px] font-mono ${doc.showSpaces ? 'text-sky-300 border-sky-500/50' : 'text-slate-400'}" title="Toggle Visible Spaces">
+                ·
+              </button>
+            </div>
+          </div>
+
+          ${opts.hasAgencySelector ? `
+            <div class="flex items-center justify-between bg-slate-950 border border-slate-800 rounded-xl px-3 py-2">
+              <span class="text-[11px] font-bold text-slate-300">Inspection Bureau:</span>
+              <div class="flex items-center gap-1.5">
+                ${['JAAI', 'Bureau Veritas', 'JAVIC'].map(ag => `
+                  <button type="button" onclick="setInspectionAgency('${ag}')" class="px-2.5 py-1 rounded-lg text-[11px] font-extrabold transition ${
+                    s.inspectionAgency === ag ? 'bg-sky-500 text-slate-950' : 'bg-slate-800 text-slate-400 hover:text-white'
+                  }">${ag}</button>
+                `).join('')}
+              </div>
+            </div>
+          ` : ''}
+
+          <div class="flex items-center justify-between text-[11px] font-mono bg-slate-950 px-3 py-1.5 rounded-lg border border-slate-800/80">
+            <span id="fileBadge_${docKey}" class="${doc.fileName ? 'text-emerald-400' : 'text-slate-500'} truncate max-w-[75%]">
+              ${doc.fileName ? `📄 ${escapeHtml(doc.fileName)}` : 'No file / screenshot loaded'}
+            </span>
+            <span id="charCount_${docKey}" class="text-slate-400">${doc.text.length} chars</span>
+          </div>
+
+          ${doc.showSpaces ? `
+            <div class="bg-slate-950 border border-sky-500/40 rounded-xl p-3 font-mono text-xs text-slate-100 whitespace-pre-wrap break-all max-h-48 overflow-y-auto">${visualizeSpacesHtml(doc.text) || '<span class="text-slate-500">Empty</span>'}</div>
+          ` : `
+            <textarea id="textarea_${docKey}" oninput="updateDocText('${docKey}', this.value)" rows="${rows}"
+              class="w-full bg-slate-950 border border-slate-800 focus:border-emerald-500 rounded-xl p-3 font-mono text-xs text-slate-100 leading-relaxed outline-none resize-y"
+              placeholder="${opts.isLcCard ? 'Upload L/C PDF/Photo/Screenshot or paste text (wrap highlights in ==text==)...' : opts.isEcCard ? 'Upload Japanese EC PDF/Image/Screenshot — Gemini will translate & extract exact English details...' : 'Upload PDF/Excel/Word/Photo, press Ctrl+V to paste a screenshot, or paste text here...'}">${escapeHtml(doc.text)}</textarea>
+          `}
+
+          ${opts.isLcCard ? `
+            <div class="bg-amber-950/25 border border-amber-500/40 rounded-xl p-3">
+              <div class="flex items-center justify-between mb-1.5">
+                <span class="text-[11px] font-extrabold text-amber-300">🟡 EXTRACTED HIGHLIGHTED L/C CLAUSES (ONLY THESE ARE CHECKED!)</span>
+                <button type="button" onclick="extractHighlightsFromLcNow()" class="px-2.5 py-1 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 text-[11px] font-extrabold transition">
+                  ✨ Extract Highlights
+                </button>
+              </div>
+              <p class="text-[10px] text-amber-200/80 mb-1.5">Un-highlighted L/C text is ignored. Edit or paste only highlighted lines below if needed.</p>
+              <textarea id="lcHighlightsEditor" oninput="updateLcHighlights(this.value)" rows="4"
+                class="w-full bg-slate-950 border border-amber-500/30 focus:border-amber-400 rounded-lg p-2.5 font-mono text-xs text-amber-100 leading-relaxed outline-none resize-y"
+                placeholder="Highlighted L/C clauses appear here automatically when you upload an L/C image/PDF or mark text with ==...== ...">${escapeHtml(doc.extractedHighlights)}</textarea>
+            </div>
+          ` : ''}
+
+          ${opts.isEcCard && doc.japaneseRawText ? `
+            <details class="bg-slate-950 border border-slate-800 rounded-xl p-2.5 text-[11px]">
+              <summary class="cursor-pointer font-bold text-indigo-300">🇯🇵 View Original Japanese EC Text</summary>
+              <pre class="mt-2 font-mono text-[11px] text-slate-400 whitespace-pre-wrap">${escapeHtml(doc.japaneseRawText)}</pre>
+            </details>
+          ` : ''}
+        </div>
+      `;
+    }
+
+    function updateDocText(docKey, val) {
+      const s = getActiveSet();
+      if (!s.docs[docKey]) return;
+      s.docs[docKey].text = val;
+      const counter = document.getElementById(`charCount_${docKey}`);
+      if (counter) counter.textContent = `${val.length} chars`;
+      if (docKey === 'lc' && val.includes('==')) {
+        const matches = [...val.matchAll(/==([\s\S]*?)==/g)].map(m => m[1].trim()).filter(Boolean);
+        if (matches.length > 0) {
+          s.docs.lc.extractedHighlights = matches.join('\n');
+          const hlBox = document.getElementById('lcHighlightsEditor');
+          if (hlBox) hlBox.value = s.docs.lc.extractedHighlights;
+        }
+      }
+    }
+
+    function updateLcHighlights(val) {
+      getActiveSet().docs.lc.extractedHighlights = val;
+    }
+
+    function toggleDocSpaces(docKey) {
+      const s = getActiveSet();
+      if (!s.docs[docKey]) return;
+      s.docs[docKey].showSpaces = !s.docs[docKey].showSpaces;
+      renderModeWorkspace();
+    }
+
+    function setInspectionAgency(agency) {
+      getActiveSet().inspectionAgency = agency;
+      renderModeWorkspace();
+    }
+
+    // =========================================================================
+    // 5. MULTI-FORMAT INGESTION + L/C HIGHLIGHT EXTRACTION + JAPANESE EC OCR
     // =========================================================================
     async function handleFileInput(event, docKey) {
-      const file = event.target.files[0];
+      const file = event.target.files?.[0];
       if (!file) return;
-      await processUploadedFile(file, docKey, false);
+      await processUploadedFile(file, docKey);
       event.target.value = '';
     }
 
-    async function pasteScreenshotFromButton(docKey, event) {
-      event.stopPropagation();
-      appState.lastFocusedDocKey = docKey;
+    async function pasteFromClipboardToDoc(docKey) {
       try {
         if (navigator.clipboard && navigator.clipboard.read) {
           const items = await navigator.clipboard.read();
@@ -1110,247 +1368,270 @@
             const imgType = item.types.find(t => t.startsWith('image/'));
             if (imgType) {
               const blob = await item.getType(imgType);
-              const file = new File([blob], `Screenshot_${Date.now()}.png`, { type: imgType });
-              await processUploadedFile(file, docKey, true);
+              const file = new File([blob], `screenshot_${Date.now()}.png`, { type: imgType });
+              await processUploadedFile(file, docKey);
               return;
             }
           }
         }
-        showToast('Press Ctrl+V (or Cmd+V) anywhere on the page to paste your copied screenshot!', '📸');
-      } catch (e) {
-        showToast('Press Ctrl+V (or Cmd+V) directly to paste your screenshot!', '📸');
+        const text = await navigator.clipboard.readText();
+        if (text) {
+          updateDocText(docKey, text);
+          renderModeWorkspace();
+          showToast('Pasted text from clipboard!', '📋');
+        }
+      } catch {
+        showToast('Click inside the text box and press Ctrl+V to paste text or screenshots.', 'ℹ️');
       }
     }
 
-    async function processUploadedFile(file, docKey, isPastedScreenshot = false) {
+    async function processUploadedFile(file, docKey) {
       const s = getActiveSet();
       const doc = s.docs[docKey];
-      const ext = file.name.split('.').pop().toLowerCase();
-      const displayName = isPastedScreenshot ? `Screenshot_${new Date().toLocaleTimeString()}.png` : file.name;
-
-      showToast(`Processing "${displayName}"...`, '⏳');
+      if (!doc) return;
+      const ext = (file.name.split('.').pop() || '').toLowerCase();
+      doc.fileName = file.name;
+      doc.fileType = ext;
+      showToast(`Reading ${file.name}...`, '⏳');
 
       try {
-        let extractedText = '';
-
-        if (['txt', 'csv', 'json', 'md'].includes(ext)) {
-          extractedText = await file.text();
+        if (['txt', 'csv', 'md', 'json', 'log'].includes(ext)) {
+          const text = await file.text();
+          doc.text = text;
+          doc.base64Data = '';
+          if (docKey === 'lc') await extractHighlightsFromLcNow();
+          if (docKey === 'ec') await translateJapaneseEcIfNeeded();
         } else if (['xlsx', 'xls'].includes(ext)) {
-          const buffer = await file.arrayBuffer();
-          const wb = XLSX.read(buffer, { type: 'array' });
-          extractedText = wb.SheetNames.map(sheetName => {
-            return `--- SHEET: ${sheetName} ---\n` + XLSX.utils.sheet_to_txt(wb.Sheets[sheetName]);
-          }).join('\n\n');
-        } else if (ext === 'docx') {
-          const buffer = await file.arrayBuffer();
-          const res = await mammoth.extractRawText({ arrayBuffer: buffer });
-          extractedText = res.value;
+          const buf = await file.arrayBuffer();
+          const wb = XLSX.read(buf, { type: 'array' });
+          let combined = '';
+          wb.SheetNames.forEach(sheetName => {
+            const csv = XLSX.utils.sheet_to_csv(wb.Sheets[sheetName], { blankrows: false });
+            if (csv.trim()) combined += `[SHEET: ${sheetName}]\n${csv}\n\n`;
+          });
+          doc.text = combined.trim();
+          doc.base64Data = '';
+          if (docKey === 'lc') await extractHighlightsFromLcNow();
+          if (docKey === 'ec') await translateJapaneseEcIfNeeded();
+        } else if (['docx', 'doc'].includes(ext)) {
+          const buf = await file.arrayBuffer();
+          const res = await mammoth.extractRawText({ arrayBuffer: buf });
+          doc.text = (res.value || '').trim();
+          doc.base64Data = '';
+          if (docKey === 'lc') await extractHighlightsFromLcNow();
+          if (docKey === 'ec') await translateJapaneseEcIfNeeded();
         } else if (ext === 'pdf') {
-          const buffer = await file.arrayBuffer();
-          const pdf = await pdfjsLib.getDocument({ data: buffer }).promise;
-          let fullText = '';
-          for (let i = 1; i <= pdf.numPages; i++) {
-            const page = await pdf.getPage(i);
-            const content = await page.getTextContent();
-            fullText += `--- PAGE ${i} ---\n` + content.items.map(it => it.str).join(' ') + '\n\n';
-          }
-          extractedText = fullText.trim();
+          const buf = await file.arrayBuffer();
+          const b64 = arrayBufferToBase64(buf);
+          doc.base64Data = b64;
+          doc.mimeType = 'application/pdf';
+          let extractedText = '';
+          try {
+            if (window.pdfjsLib && typeof window.pdfjsLib.getDocument === 'function') {
+              const pdf = await window.pdfjsLib.getDocument({ data: new Uint8Array(buf) }).promise;
+              for (let p = 1; p <= pdf.numPages; p++) {
+                const page = await pdf.getPage(p);
+                const content = await page.getTextContent();
+                extractedText += content.items.map(i => i.str).join(' ') + '\n';
+              }
+            }
+          } catch {}
 
-          if (extractedText.replace(/--- PAGE \d+ ---/g, '').trim().length < 25) {
-            showToast('Scanned PDF detected — extracting exact characters via Gemini Vision AI...', '🤖');
-            const page1 = await pdf.getPage(1);
-            const viewport = page1.getViewport({ scale: 2.0 });
-            const canvas = document.createElement('canvas');
-            canvas.width = viewport.width;
-            canvas.height = viewport.height;
-            await page1.render({ canvasContext: canvas.getContext('2d'), viewport }).promise;
-            const b64 = canvas.toDataURL('image/png').split(',')[1];
-            extractedText = await callGeminiVisionExtract(b64, 'image/png', docKey);
+          if (docKey === 'lc') {
+            showToast('Extracting ONLY visually highlighted clauses from L/C PDF via Gemini...', '🟡');
+            const lcResult = await extractDocumentWithGemini(b64, 'application/pdf', 'lc');
+            doc.text = lcResult.fullText || extractedText.trim();
+            doc.extractedHighlights = lcResult.highlightedOnly || doc.text;
+          } else if (docKey === 'ec') {
+            showToast('Translating Japanese EC PDF to exact English via Gemini...', '🇯🇵');
+            const ecResult = await extractDocumentWithGemini(b64, 'application/pdf', 'ec');
+            doc.japaneseRawText = ecResult.japaneseOriginal || extractedText.trim();
+            doc.text = ecResult.englishTranslation || extractedText.trim();
+          } else if (extractedText.trim().length > 35) {
+            doc.text = extractedText.trim();
+          } else {
+            showToast(`Scanned PDF detected — running Gemini Vision OCR on ${file.name}...`, '🤖');
+            const ocr = await extractDocumentWithGemini(b64, 'application/pdf', 'general');
+            doc.text = ocr.fullText;
           }
-        } else if (['png', 'jpg', 'jpeg', 'webp'].includes(ext) || file.type.startsWith('image/')) {
-          const dataUrl = await readFileAsDataUrl(file);
-          const b64 = dataUrl.split(',')[1];
+        } else if ((file.type && file.type.startsWith('image/')) || ['png', 'jpg', 'jpeg', 'webp'].includes(ext)) {
+          const buf = await file.arrayBuffer();
+          const b64 = arrayBufferToBase64(buf);
           const mime = file.type || 'image/png';
-          showToast('Reading image / screenshot with Gemini Vision 100% OCR...', '🤖');
-          extractedText = await callGeminiVisionExtract(b64, mime, docKey);
-        } else {
-          extractedText = await file.text();
-        }
+          doc.base64Data = b64;
+          doc.mimeType = mime;
 
-        doc.fileName = displayName;
-        doc.text = extractedText;
-
-        if (docKey === 'lc' && extractedText.trim().length > 0) {
-          const parsedHighlights = parseInlineHighlights(extractedText);
-          doc.highlightedText = parsedHighlights || extractedText;
-        }
-
-        if (docKey === 'ec' && extractedText.trim().length > 0) {
-          showToast('Translating Japanese EC to English for 100% verification...', '🇯🇵');
-          doc.translatedText = await translateJapaneseTextWithGemini(extractedText);
+          if (docKey === 'lc') {
+            showToast('Extracting ONLY highlighted text from L/C image/screenshot...', '🟡');
+            const lcRes = await extractDocumentWithGemini(b64, mime, 'lc');
+            doc.text = lcRes.fullText || '';
+            doc.extractedHighlights = lcRes.highlightedOnly || lcRes.fullText || '';
+          } else if (docKey === 'ec') {
+            showToast('Translating Japanese EC image/screenshot to exact English...', '🇯🇵');
+            const ecRes = await extractDocumentWithGemini(b64, mime, 'ec');
+            doc.japaneseRawText = ecRes.japaneseOriginal || '';
+            doc.text = ecRes.englishTranslation || '';
+          } else {
+            showToast(`Running 100% Precision Gemini OCR on ${file.name}...`, '🤖');
+            const genRes = await extractDocumentWithGemini(b64, mime, 'general');
+            doc.text = genRes.fullText || '';
+          }
         }
 
         renderAll();
-        showToast(`Loaded "${displayName}" (${extractedText.length} chars)`, '✅');
+        showToast(`Loaded & processed ${file.name} (${doc.text.length} chars)`, '✅');
       } catch (err) {
         console.error(err);
-        showToast(`File read error: ${err.message}`, '❌');
+        showToast(`Error reading ${file.name}: ${err.message}`, '🚨');
       }
     }
 
-    function readFileAsDataUrl(file) {
-      return new Promise((resolve, reject) => {
-        const reader = new FileReader();
-        reader.onload = () => resolve(reader.result);
-        reader.onerror = reject;
-        reader.readAsDataURL(file);
-      });
+    function safeParseJsonLoose(raw) {
+      const cleaned = String(raw || '')
+        .replace(/^```json\s*/i, '')
+        .replace(/^```\s*/i, '')
+        .replace(/```$/i, '')
+        .trim();
+      return JSON.parse(cleaned);
     }
 
-    async function callGeminiVisionExtract(base64Data, mimeType, docKey) {
-      let prompt = `Transcribe EVERY SINGLE CHARACTER, NUMBER, PUNCTUATION MARK, AND SPACE from this document image with 100% fidelity. Preserve exact capitalization and spacing without fixing typos. Return plain text only.`;
-
-      if (docKey === 'lc') {
-        prompt = `You are inspecting a Letter of Credit (L/C) document image.
-CRITICAL INSTRUCTION: Visually detect ONLY the text, lines, numbers, and clauses that are HIGHLIGHTED (yellow, green, pink, blue highlighter marker, colored shading, circled/underlined callouts, or hand-marked sections).
-Transcribe ONLY those highlighted sections with 100.00% exact spelling, capitalization, punctuation, and spacing (do NOT fix typos in the image). Wrap each highlighted item inside [HIGHLIGHTED]...[/HIGHLIGHTED] tags on separate lines. Ignore un-highlighted boilerplate text.`;
-      } else if (docKey === 'ec') {
-        prompt = `Transcribe all Japanese and English text, numbers, chassis numbers, engine numbers, dates, weights, and addresses from this Japanese Export Certificate (EC) accurately. Return plain text only.`;
-      }
-
-      const payload = {
-        contents: [{
-          role: 'user',
-          parts: [
-            { text: prompt },
-            { inlineData: { mimeType, data: base64Data } }
-          ]
-        }],
-        generationConfig: {
-          temperature: 0.0,
-          thinkingConfig: { thinkingBudget: 2048 }
-        }
-      };
-
-      const res = await fetchWithBackoff(
-        `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${encodeURIComponent(getActiveGeminiApiKey())}`,
-        { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) }
-      );
-      const data = await res.json();
-      return data?.candidates?.[0]?.content?.parts?.[0]?.text || '';
-    }
-
-    async function translateJapaneseEcNow(event) {
-      if (event) event.stopPropagation();
+    async function extractHighlightsFromLcNow() {
       const s = getActiveSet();
-      const rawEc = s.docs.ec.text.trim();
-      if (!rawEc) {
-        showToast('Please upload or paste the Japanese EC text first!', '⚠️');
+      const lc = s.docs.lc;
+      if (lc.text.includes('==')) {
+        const matches = [...lc.text.matchAll(/==([\s\S]*?)==/g)].map(m => m[1].trim()).filter(Boolean);
+        if (matches.length > 0) {
+          lc.extractedHighlights = matches.join('\n');
+          renderModeWorkspace();
+          showToast(`Extracted ${matches.length} highlighted L/C block(s)!`, '🟡');
+          return;
+        }
+      }
+      if (lc.base64Data && lc.mimeType) {
+        showToast('Re-scanning L/C image/PDF for highlighted text only...', '🟡');
+        const res = await extractDocumentWithGemini(lc.base64Data, lc.mimeType, 'lc');
+        lc.extractedHighlights = res.highlightedOnly || res.fullText || '';
+        renderModeWorkspace();
+        showToast('Extracted highlighted L/C clauses!', '🟡');
         return;
       }
-      showToast('Translating Japanese EC into exact Shipping English...', '🇯🇵');
-      try {
-        s.docs.ec.translatedText = await translateJapaneseTextWithGemini(rawEc);
-        renderAll();
-        showToast('Japanese EC translated to English successfully!', '✅');
-      } catch (err) {
-        showToast(`Translation error: ${err.message}`, '❌');
+      if (lc.text.trim()) {
+        lc.extractedHighlights = lc.text.trim();
+        renderModeWorkspace();
+        showToast('Copied L/C lines into Highlighted Clauses box (edit to keep only highlighted lines).', '🟡');
       }
     }
 
-    async function translateJapaneseTextWithGemini(japaneseText) {
-      const prompt = `You are a certified Japanese-to-English Automotive & Shipping Export Certificate (輸出抹消仮登録証明書 / Export Certificate) translator.
-Translate the following Japanese Export Certificate into clean, standardized English shipping terminology while preserving 100% EXACT alphanumeric codes (Chassis No / 車台番号, Engine Model / 原動機の型式, Registration No, First Registration Year/Month, Maker/Model, Seating Capacity, Weight/Gross Weight, Dimensions, Exporter/Owner Name & Address).
-Format clearly as "FIELD NAME: VALUE" lines in uppercase English so it can be cross-checked character-for-character against Bill of Lading and Invoices. Return plain text only.
+    async function translateJapaneseEcIfNeeded() {
+      const s = getActiveSet();
+      const ec = s.docs.ec;
+      if (/[\u3040-\u30ff\u4e00-\u9faf]/.test(ec.text)) {
+        const apiKey = getActiveGeminiApiKey();
+        if (!apiKey) return;
+        showToast('Japanese text detected in EC — translating to exact English...', '🇯🇵');
+        ec.japaneseRawText = ec.text;
+        const prompt = `Translate this Japanese Export Certificate (EC) into exact, official international shipping English. Preserve every chassis number, engine number, year, model code, weight, dimensions, and dates with 100% precision. Return ONLY the English translation:\n\n${ec.text}`;
+        const translated = await callGeminiRawText(prompt, []);
+        if (translated) ec.text = translated.trim();
+      }
+    }
 
-JAPANESE EC TEXT:
-${japaneseText}`;
+    async function extractDocumentWithGemini(base64Data, mimeType, mode) {
+      const apiKey = getActiveGeminiApiKey();
+      if (!apiKey) {
+        throw new Error('Gemini API key missing. Click "🔑 Gemini Sync" at the top to connect your key.');
+      }
 
+      if (mode === 'lc') {
+        const prompt = `You are a 100% precision Letter of Credit (L/C) OCR extractor.
+Inspect this L/C document image or PDF carefully.
+1. Extract ALL text in "fullText".
+2. CRITICAL: Look for visually HIGHLIGHTED text (yellow/green/pink/blue marker highlights, underlined/boxed highlight sections, or marked clauses). Extract ONLY those highlighted sections character-for-character (preserving exact spelling, capitalization, and spaces) into "highlightedOnly". If no visual highlight color exists on the page, extract the key L/C clauses.
+Return ONLY valid JSON:
+{"fullText": "...", "highlightedOnly": "..."}`;
+        const raw = await callGeminiRawText(prompt, [{ inlineData: { mimeType, data: base64Data } }], true);
+        return safeParseJsonLoose(raw);
+      }
+
+      if (mode === 'ec') {
+        const prompt = `You are a 100% precision Japanese Export Certificate (輸出抹消仮登録証明書 / 輸出予定届出証明書) OCR & Translator.
+1. Transcribe the exact Japanese text into "japaneseOriginal".
+2. Translate all fields into exact official English shipping terminology into "englishTranslation". Preserve every Chassis/VIN number, Engine number, Registration number, First Registration Year/Month, Maker, Model, CC, Weight, and Owner details with 100% character accuracy.
+Return ONLY valid JSON:
+{"japaneseOriginal": "...", "englishTranslation": "..."}`;
+        const raw = await callGeminiRawText(prompt, [{ inlineData: { mimeType, data: base64Data } }], true);
+        return safeParseJsonLoose(raw);
+      }
+
+      const prompt = `Transcribe ALL text from this shipping document with 100% character-for-character and space-for-space accuracy. Do not fix spelling or normalize spacing. Return ONLY the exact transcribed text.`;
+      const text = await callGeminiRawText(prompt, [{ inlineData: { mimeType, data: base64Data } }], false);
+      return { fullText: text.trim() };
+    }
+
+    async function callGeminiRawText(promptText, extraParts = [], jsonMode = false) {
+      const apiKey = getActiveGeminiApiKey();
+      if (!apiKey) {
+        throw new Error('Gemini API key missing. Click "🔑 Gemini Sync" at the top to connect your key.');
+      }
+      const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${encodeURIComponent(apiKey)}`;
       const payload = {
-        contents: [{ role: 'user', parts: [{ text: prompt }] }]
+        contents: [{ parts: [{ text: promptText }, ...extraParts] }],
+        generationConfig: {
+          temperature: 0.0,
+          thinkingConfig: { thinkingBudget: 1024 }
+        }
       };
-
-      const res = await fetchWithBackoff(
-        `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${encodeURIComponent(getActiveGeminiApiKey())}`,
-        { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) }
-      );
+      if (jsonMode) {
+        payload.generationConfig.responseMimeType = 'application/json';
+      }
+      const res = await fetch(url, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+      });
       const data = await res.json();
-      return data?.candidates?.[0]?.content?.parts?.[0]?.text || '';
+      if (!res.ok || data.error) {
+        throw new Error(data.error?.message || `Gemini API Error (${res.status})`);
+      }
+      return data.candidates?.[0]?.content?.parts?.[0]?.text || '';
     }
 
     // =========================================================================
-    // 6. FREE-SWITCH 100% PRECISION AUDIT ENGINE & POP-UP MODAL
+    // 6. 100% TOP-ACCURACY ENGINE (PUNCTUATION IGNORED; LETTERS, NUMBERS & SPACES CHECKED)
     // =========================================================================
-    function getEffectiveLcHighlightedText(s) {
-      const hl = (s.docs.lc.highlightedText || '').trim();
-      if (hl) return hl;
-      const parsed = parseInlineHighlights(s.docs.lc.text || '');
-      return parsed || (s.docs.lc.text || '').trim();
-    }
-
     function getActiveTargetDocKey(s) {
       if (s.activeMode === 'master_vs_all') {
         return s.masterTargetChoice || 'master';
       }
-      const meta = CHECK_MODES_META.find(m => m.id === s.activeMode);
+      if (s.activeMode === 'bl_vs_lc') {
+        return s.blTargetChoice || 'obl';
+      }
+      const meta = CHECK_MODES_META.find(m => m.id === s.activeMode) || CHECK_MODES_META[0];
       return meta.targetDocKey;
+    }
+
+    function openAuditPopupWithCurrentResults() {
+      const s = getActiveSet();
+      const targetKey = getActiveTargetDocKey(s);
+      document.getElementById('popupTargetDocHeading').textContent = `LIVE EDITOR: ${s.docs[targetKey].label.toUpperCase()}`;
+      document.getElementById('popupTargetEditor').value = s.docs[targetKey].text;
+      document.getElementById('auditPopupModal').classList.remove('hidden');
+      renderAuditFindings();
+    }
+
+    function closeAuditPopup() {
+      document.getElementById('auditPopupModal').classList.add('hidden');
     }
 
     async function runActiveModeAudit() {
       const s = getActiveSet();
       const modeId = s.activeMode;
-      const modeMeta = CHECK_MODES_META.find(m => m.id === modeId);
+      const modeMeta = CHECK_MODES_META.find(m => m.id === modeId) || CHECK_MODES_META[0];
       const targetKey = getActiveTargetDocKey(s);
       const targetDoc = s.docs[targetKey];
 
-      const cp = appState.companyProfile;
-      const companyRefText = [
-        cp.name ? `COMPANY NAME: ${cp.name}` : '',
-        cp.address ? `COMPANY ADDRESS: ${cp.address}` : ''
-      ].filter(Boolean).join('\n');
-
-      let refEntries = [];
-      if (companyRefText) {
-        refEntries.push({ key: 'company', name: 'Permanent Company Profile', text: companyRefText });
-      }
-
-      const lcHighlightOnlyText = getEffectiveLcHighlightedText(s);
-
-      if (modeId === 'lc_vs_pi') {
-        if (lcHighlightOnlyText) {
-          refEntries.push({
-            key: 'lc',
-            name: 'L/C Document (HIGHLIGHTED CLAUSES ONLY)',
-            text: lcHighlightOnlyText
-          });
-        }
-      } else if (modeId === 'master_vs_all') {
-        if (lcHighlightOnlyText) refEntries.push({ key: 'lc', name: 'L/C Document (HIGHLIGHTED CLAUSES ONLY)', text: lcHighlightOnlyText });
-        if (s.docs.inspection.text.trim()) refEntries.push({ key: 'inspection', name: `Inspection Cert (${s.inspectionAgency})`, text: s.docs.inspection.text });
-        const ecText = (s.docs.ec.translatedText || s.docs.ec.text).trim();
-        if (ecText) refEntries.push({ key: 'ec', name: 'EC (Japanese Export Cert - English)', text: ecText });
-        if (s.docs.obl.text.trim()) refEntries.push({ key: 'obl', name: 'Original BL / BL', text: s.docs.obl.text });
-        if (s.docs.pi.text.trim()) refEntries.push({ key: 'pi', name: 'Proforma Invoice', text: s.docs.pi.text });
-        const secondaryKey = targetKey === 'master' ? 'hbl' : 'master';
-        if (s.docs[secondaryKey].text.trim()) {
-          refEntries.push({ key: secondaryKey, name: s.docs[secondaryKey].label, text: s.docs[secondaryKey].text });
-        }
-      } else if (modeId === 'bluesheet_check') {
-        if (s.docs.obl.text.trim()) refEntries.push({ key: 'obl', name: 'Original BL', text: s.docs.obl.text });
-        if (lcHighlightOnlyText) refEntries.push({ key: 'lc', name: 'L/C Document (HIGHLIGHTED CLAUSES ONLY)', text: lcHighlightOnlyText });
-      } else if (modeId === 'custom_2doc') {
-        if (s.docs.customRef.text.trim()) {
-          refEntries.push({ key: 'customRef', name: 'Document A (Reference Baseline)', text: s.docs.customRef.text });
-        }
-      }
-
-      if (!targetDoc.text.trim()) {
-        showToast(`Please upload or paste "${targetDoc.label}" first!`, '⚠️');
-        return;
-      }
-
-      if (refEntries.length === 0) {
-        showToast('Please load at least one Reference Document (or save your Permanent Company Profile) to compare against!', '⚠️');
+      if (!targetDoc || !targetDoc.text.trim()) {
+        showToast(`Please upload or paste text into "${targetDoc ? targetDoc.label : 'Target Document'}" first!`, '⚠️');
         return;
       }
 
@@ -1362,140 +1643,405 @@ ${japaneseText}`;
       document.getElementById('auditPopupBody').classList.add('hidden');
 
       try {
-        const refsCompiled = refEntries.map(r => `=== REFERENCE SOURCE [${r.name}] ===\n${r.text}`).join('\n\n');
+        if (s.docs.lc.base64Data && !s.docs.lc.extractedHighlights) {
+          await extractHighlightsFromLcNow();
+        }
+        if (s.docs.ec.text && /[\u3040-\u30ff\u4e00-\u9faf]/.test(s.docs.ec.text)) {
+          await translateJapaneseEcIfNeeded();
+        }
+      } catch {}
 
-        const systemInstruction = `You are a 100.00% Zero-Tolerance Shipping & Export Document Verification Auditor.
-Compare the TARGET DOCUMENT ("${targetDoc.label}") against ALL REFERENCE SOURCES below down to the EXACT SINGLE CHARACTER, CAPITALIZATION, PUNCTUATION, AND SPACE.
+      const cp = appState.companyProfile;
+      const companyRefText = (cp.name || cp.address)
+        ? [
+            cp.name ? `COMPANY NAME: ${cp.name}` : '',
+            cp.address ? `COMPANY ADDRESS: ${cp.address}` : ''
+          ].filter(Boolean).join('\n')
+        : '';
 
-MANDATORY RULES:
-1. For L/C Document, verify ONLY against the provided HIGHLIGHTED CLAUSES ONLY.
-2. Check every field from the Reference Sources (Company Name, Company Address, L/C Number, Chassis No, Engine No, Model, Year, Shipper, Consignee, Notify Party, Vessel, Port of Loading, Port of Discharge, HS Code, Quantity, Amount, Highlighted L/C Clauses).
-3. A single missing space (e.g. "CO.,LTD" vs "CO., LTD."), extra double space ("  "), missing period, or typo MUST be flagged as "MISMATCH".
-4. Fields that match 100% identically character-for-character and space-for-space MUST be returned with status "MATCH" so the user sees all 100% right items and can copy them easily.
-5. For every MISMATCH, set "targetValue" to the exact substring currently inside the TARGET DOCUMENT (or "MISSING" if absent) so the user can auto-replace it with "expectedValue".
-6. Provide "reason" in clear English + Sinhala.`;
-
-        const userPrompt = `TARGET DOCUMENT TO VERIFY (${targetDoc.label}):\n"""\n${targetDoc.text}\n"""\n\nREFERENCE SOURCES:\n${refsCompiled}`;
-
-        const payload = {
-          contents: [{ role: 'user', parts: [{ text: userPrompt }] }],
-          systemInstruction: { parts: [{ text: systemInstruction }] },
-          generationConfig: {
-            temperature: 0.0,
-            thinkingConfig: { thinkingBudget: 2048 },
-            responseMimeType: 'application/json',
-            responseSchema: {
-              type: 'ARRAY',
-              items: {
-                type: 'OBJECT',
-                properties: {
-                  sourceName: { type: 'STRING' },
-                  fieldName: { type: 'STRING' },
-                  expectedValue: { type: 'STRING' },
-                  targetValue: { type: 'STRING' },
-                  status: { type: 'STRING' },
-                  issueType: { type: 'STRING' },
-                  reason: { type: 'STRING' }
-                },
-                required: ['sourceName', 'fieldName', 'expectedValue', 'targetValue', 'status', 'issueType', 'reason']
-              }
-            }
-          }
-        };
-
-        const res = await fetchWithBackoff(
-          `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${encodeURIComponent(getActiveGeminiApiKey())}`,
-          { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) }
-        );
-        const data = await res.json();
-        const rawJson = data?.candidates?.[0]?.content?.parts?.[0]?.text || '[]';
-        let items = JSON.parse(rawJson);
-
-        items = items.map((it, idx) => {
-          const existsExact = targetDoc.text.includes(it.expectedValue);
-          const isExact = existsExact && it.expectedValue === it.targetValue;
-          return {
-            id: `res_${modeId}_${idx}_${Date.now()}`,
-            ...it,
-            status: isExact ? 'MATCH' : 'MISMATCH',
-            issueType: isExact
-              ? 'EXACT_MATCH'
-              : (it.expectedValue.replace(/\s+/g, '') === (it.targetValue || '').replace(/\s+/g, '')
-                  ? 'SPACE_ERROR'
-                  : it.issueType)
-          };
+      const refEntries = [];
+      if (companyRefText) {
+        refEntries.push({
+          key: 'company',
+          name: 'Permanent Company Profile (Name & Address)',
+          text: companyRefText,
+          companyName: cp.name || '',
+          companyAddress: cp.address || ''
         });
+      }
 
-        s.modeResults[modeId] = items;
-        renderAuditPopupResults();
-        renderAll();
+      const lcHighlightOnlyText = (s.docs.lc.extractedHighlights || s.docs.lc.text || '').trim();
+
+      if (lcHighlightOnlyText) {
+        refEntries.push({
+          key: 'lc',
+          name: 'L/C Document (HIGHLIGHTED CLAUSES ONLY)',
+          text: lcHighlightOnlyText
+        });
+      }
+      if (targetKey !== 'pi' && s.docs.pi.text.trim()) {
+        refEntries.push({ key: 'pi', name: 'Proforma Invoice', text: s.docs.pi.text });
+      }
+      if (targetKey !== 'obl' && s.docs.obl.text.trim()) {
+        refEntries.push({ key: 'obl', name: 'Original BL / BL', text: s.docs.obl.text });
+      }
+      if (targetKey !== 'hbl' && s.docs.hbl.text.trim()) {
+        refEntries.push({ key: 'hbl', name: 'HBL (House Bill of Lading)', text: s.docs.hbl.text });
+      }
+      if (targetKey !== 'inspection' && s.docs.inspection.text.trim()) {
+        refEntries.push({ key: 'inspection', name: `Inspection Certificate (${s.inspectionAgency})`, text: s.docs.inspection.text });
+      }
+      if (targetKey !== 'ec' && s.docs.ec.text.trim()) {
+        refEntries.push({ key: 'ec', name: 'EC Document (Translated English)', text: s.docs.ec.text });
+      }
+      if (targetKey !== 'master' && s.docs.master.text.trim()) {
+        refEntries.push({ key: 'master', name: 'Prepared Final Master Document', text: s.docs.master.text });
+      }
+      if (targetKey !== 'bluesheet' && s.docs.bluesheet.text.trim()) {
+        refEntries.push({ key: 'bluesheet', name: 'Blue Sheet', text: s.docs.bluesheet.text });
+      }
+
+      if (refEntries.length === 0) {
+        document.getElementById('auditLoadingState').classList.add('hidden');
+        document.getElementById('auditPopupBody').classList.remove('hidden');
+        showToast('Please add at least one Reference Document (or set Permanent Company Profile) to compare against!', '⚠️');
+        return;
+      }
+
+      try {
+        const results = await executeStrictPrecisionAudit(targetDoc, refEntries, modeId);
+        s.modeResults[modeId] = results;
       } catch (err) {
         console.error(err);
-        showToast('AI network issue — running deterministic exact-line verification...', '⚠️');
-        runDeterministicFallback(modeId, targetDoc, refEntries);
+        showToast(`Audit error: ${err.message}`, '🚨');
       } finally {
         document.getElementById('auditLoadingState').classList.add('hidden');
         document.getElementById('auditPopupBody').classList.remove('hidden');
+        renderAuditFindings();
       }
     }
 
-    function runDeterministicFallback(modeId, targetDoc, refEntries) {
-      const s = getActiveSet();
-      const results = [];
-      refEntries.forEach(ref => {
-        const lines = ref.text.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
-        lines.forEach((line, i) => {
-          const ok = targetDoc.text.includes(line);
-          results.push({
-            id: `fb_${modeId}_${ref.key}_${i}`,
-            sourceName: ref.name,
-            fieldName: `Line ${i + 1}`,
-            expectedValue: line,
-            targetValue: ok ? line : 'MISSING',
-            status: ok ? 'MATCH' : 'MISMATCH',
-            issueType: ok ? 'EXACT_MATCH' : 'CHAR_OR_SPELLING_ERROR',
-            reason: ok ? '100% Exact match confirmed.' : 'Exact character/space string not found in target document.'
-          });
+    function normalizeLineSpaces(str) {
+      return String(str ?? '').replace(/\r\n/g, '\n').replace(/[ \t]+/g, ' ').trim();
+    }
+
+    // Strips punctuation marks (. , ; : - / ' " ( ) etc.) while keeping letters, numbers, and spaces
+    function stripPunctuationKeepSpaces(str) {
+      return String(str ?? '')
+        .replace(/[.,;:'"\-()/\\&!?@#%^*_+=<>~`[\]{}|]/g, ' ')
+        .replace(/\s+/g, ' ')
+        .trim();
+    }
+
+    // Strips punctuation and spaces to compare pure letters & numbers
+    function stripPunctuationAndSpaces(str) {
+      return String(str ?? '')
+        .replace(/[\s.,;:'"\-()/\\&!?@#%^*_+=<>~`[\]{}|]/g, '');
+    }
+
+    function parseKeyValueLines(rawText) {
+      const map = new Map();
+      const lines = String(rawText || '').split('\n');
+      for (const rawLine of lines) {
+        const trimmed = rawLine.trim();
+        if (!trimmed) continue;
+        const colonIdx = trimmed.indexOf(':');
+        if (colonIdx > 0 && colonIdx < 36) {
+          const k = stripPunctuationKeepSpaces(trimmed.slice(0, colonIdx)).toLowerCase();
+          const v = stripPunctuationKeepSpaces(trimmed.slice(colonIdx + 1));
+          if (k && v && !map.has(k)) {
+            map.set(k, v);
+          }
+        }
+      }
+      return map;
+    }
+
+    function findExactSubstringInTarget(targetText, expectedLine) {
+      const cleanExpected = stripPunctuationKeepSpaces(expectedLine);
+      if (!cleanExpected) return { found: false, actual: '[MISSING IN TARGET DOC]', matchType: 'missing' };
+      const targetLines = String(targetText ?? '').split('\n');
+
+      for (const rawLine of targetLines) {
+        const cleanLine = stripPunctuationKeepSpaces(rawLine);
+        if (cleanLine === cleanExpected) {
+          return { found: true, actual: cleanLine, matchType: 'exact' };
+        }
+        if (cleanLine.indexOf(cleanExpected) !== -1) {
+          return { found: true, actual: cleanExpected, matchType: 'exact' };
+        }
+        const colonIdx = rawLine.indexOf(':');
+        if (colonIdx !== -1) {
+          const afterColon = stripPunctuationKeepSpaces(rawLine.slice(colonIdx + 1));
+          if (afterColon === cleanExpected) {
+            return { found: true, actual: afterColon, matchType: 'exact' };
+          }
+        }
+      }
+
+      const keyMatch = String(expectedLine ?? '').trim().match(/^([A-Z0-9 /._-]{2,35}):\s*(.+)$/i);
+      if (keyMatch) {
+        const labelPrefix = stripPunctuationKeepSpaces(keyMatch[1]).toLowerCase();
+        const expectedVal = stripPunctuationKeepSpaces(String(expectedLine).slice(String(expectedLine).indexOf(':') + 1));
+        for (const rawLine of targetLines) {
+          const colonIdx = rawLine.indexOf(':');
+          if (colonIdx !== -1) {
+            const leftKey = stripPunctuationKeepSpaces(rawLine.slice(0, colonIdx)).toLowerCase();
+            if (leftKey === labelPrefix) {
+              const valPart = stripPunctuationKeepSpaces(rawLine.slice(colonIdx + 1));
+              return { found: valPart === expectedVal, actual: valPart, matchType: valPart === expectedVal ? 'exact' : 'diff' };
+            }
+          }
+        }
+      }
+
+      const expectedCore = stripPunctuationAndSpaces(cleanExpected).toLowerCase();
+      if (expectedCore.length >= 3) {
+        for (const rawLine of targetLines) {
+          const colonIdx = rawLine.indexOf(':');
+          const rawCandidate = colonIdx !== -1 ? rawLine.slice(colonIdx + 1) : rawLine;
+          const cleanCandidate = stripPunctuationKeepSpaces(rawCandidate);
+          if (cleanCandidate && stripPunctuationAndSpaces(cleanCandidate).toLowerCase() === expectedCore) {
+            return { found: cleanCandidate === cleanExpected, actual: cleanCandidate, matchType: cleanCandidate === cleanExpected ? 'exact' : 'diff' };
+          }
+        }
+      }
+
+      return { found: false, actual: '[MISSING IN TARGET DOC]', matchType: 'missing' };
+    }
+
+    function diagnoseLetterSpaceDiff(expected, actual) {
+      const exp = stripPunctuationKeepSpaces(expected);
+      const act = stripPunctuationKeepSpaces(actual);
+      if (exp === act && exp.length > 0) {
+        return '100% Exact Match: අකුරු (Letters), ඉලක්කම් (Numbers) සහ හිස්තැන් (Spaces) සියල්ල නිවැරදියි (විරාම ලකුණු නොසලකා හැර ඇත).';
+      }
+      if (!act || act.includes('[MISSING')) {
+        return 'Missing in Target Document — copy the 100% exact text on the right.';
+      }
+
+      const reasons = [];
+      const expSpaces = (exp.match(/ /g) || []).length;
+      const actSpaces = (act.match(/ /g) || []).length;
+      if (expSpaces !== actSpaces) {
+        reasons.push(`හිස්තැන් (Spaces) වෙනස: Expected ${expSpaces} space(s), Target has ${actSpaces} space(s)`);
+      }
+
+      if (stripPunctuationAndSpaces(exp) !== stripPunctuationAndSpaces(act)) {
+        reasons.push('අකුරු / ඉලක්කම් (Letters / Numbers) වෙනසක් ඇත');
+      } else if (exp !== act) {
+        reasons.push('අකුරු වල Capital / Small (Case) හෝ spacing වෙනසක් ඇත');
+      }
+
+      return reasons.join(' • ');
+    }
+
+    function buildDeterministicBaselineChecks(targetDoc, refEntries) {
+      const checks = [];
+      const targetKvMap = parseKeyValueLines(targetDoc.text);
+
+      for (const ref of refEntries) {
+        if (ref.key === 'company') {
+          if (ref.companyName) {
+            const cleanCompName = stripPunctuationKeepSpaces(ref.companyName);
+            const res = findExactSubstringInTarget(targetDoc.text, cleanCompName);
+            checks.push({
+              field: 'Permanent Company Name',
+              source: ref.name,
+              status: res.found ? 'MATCH' : 'ERROR',
+              expectedValue: cleanCompName,
+              actualValue: res.actual,
+              issue: diagnoseLetterSpaceDiff(cleanCompName, res.actual),
+              fixSuggestion: cleanCompName
+            });
+          }
+          if (ref.companyAddress) {
+            for (const addrLine of ref.companyAddress.split('\n').map(l => l.trim()).filter(Boolean)) {
+              const cleanAddr = stripPunctuationKeepSpaces(addrLine);
+              const res = findExactSubstringInTarget(targetDoc.text, cleanAddr);
+              checks.push({
+                field: 'Permanent Company Address',
+                source: ref.name,
+                status: res.found ? 'MATCH' : 'ERROR',
+                expectedValue: cleanAddr,
+                actualValue: res.actual,
+                issue: diagnoseLetterSpaceDiff(cleanAddr, res.actual),
+                fixSuggestion: cleanAddr
+              });
+            }
+          }
+          continue;
+        }
+
+        const refKvMap = parseKeyValueLines(ref.text);
+        for (const [kLower, refVal] of refKvMap.entries()) {
+          if (targetKvMap.has(kLower)) {
+            const targetVal = targetKvMap.get(kLower);
+            const exact = targetVal === refVal;
+            checks.push({
+              field: kLower.toUpperCase(),
+              source: ref.name,
+              status: exact ? 'MATCH' : 'ERROR',
+              expectedValue: refVal,
+              actualValue: targetVal,
+              issue: diagnoseLetterSpaceDiff(refVal, targetVal),
+              fixSuggestion: refVal
+            });
+          }
+        }
+
+        const lines = String(ref.text || '')
+          .split('\n')
+          .map(l => l.replace(/==/g, '').trim())
+          .filter(l => l.length >= 2);
+
+        for (const line of lines) {
+          const colonIdx = line.indexOf(':');
+          const fieldLabel = colonIdx > 0 && colonIdx < 32 ? stripPunctuationKeepSpaces(line.slice(0, colonIdx)) : 'Clause / Field';
+          const rawValuePart = colonIdx > 0 && colonIdx < 32 ? line.slice(colonIdx + 1).trim() : line;
+          const valuePart = stripPunctuationKeepSpaces(rawValuePart);
+          if (!valuePart) continue;
+
+          const res = findExactSubstringInTarget(targetDoc.text, valuePart);
+          if (res.found || ref.key === 'lc') {
+            checks.push({
+              field: fieldLabel,
+              source: ref.name,
+              status: res.found ? 'MATCH' : 'ERROR',
+              expectedValue: valuePart,
+              actualValue: res.actual,
+              issue: diagnoseLetterSpaceDiff(valuePart, res.actual),
+              fixSuggestion: valuePart
+            });
+          }
+        }
+      }
+
+      return checks;
+    }
+
+    async function executeStrictPrecisionAudit(targetDoc, refEntries) {
+      const baselineChecks = buildDeterministicBaselineChecks(targetDoc, refEntries);
+      const apiKey = getActiveGeminiApiKey();
+      const refPromptBlock = refEntries.map(r => `=== REFERENCE SOURCE: ${r.name} ===\n${r.text}`).join('\n\n');
+
+      let aiChecks = [];
+      if (apiKey) {
+        const systemPrompt = `You are a 100.00% precision international trade & shipping compliance auditor.
+Compare TARGET DOCUMENT ("${targetDoc.label}") against ALL provided REFERENCE SOURCES.
+
+ABSOLUTE RULES FOR 100% TOP ACCURACY:
+1. IGNORE ALL PUNCTUATION MARKS: Do NOT flag differences in punctuation marks such as periods (.), commas (,), hyphens (-), slashes (/), colons (:), semicolons (;), apostrophes ('), quotes ("), parentheses (()), brackets, or symbols. Strip/ignore punctuation when checking whether a field matches.
+2. CHECK EXACT LETTERS, NUMBERS, CASE & SPACES: Every letter, digit, uppercase/lowercase letter, and space in the Target Document MUST be checked against ALL reference documents (Highlighted L/C Clauses, Inspection Certificate JAAI/BV/JAVIC, Translated EC, Original BL, Proforma Invoice, and Permanent Company Name & Address).
+3. L/C HIGHLIGHT-ONLY RULE: For the L/C Document, ONLY the provided highlighted clauses are included. Verify that every required clause, exact letters, numbers, and spacing in those highlighted L/C clauses appears identically in the Target Document.
+4. PERMANENT COMPANY PROFILE RULE: Verify that Company Name and Company Address match on letters, numbers, and spaces (ignoring punctuation).
+5. EXACT SUBSTRINGS (WITHOUT PUNCTUATION):
+   - "expectedValue": Exact string (letters, numbers, spaces) from the authoritative reference document with punctuation removed.
+   - "actualValue": Exact matching substring (letters, numbers, spaces) currently inside the Target Document with punctuation removed (or "[MISSING IN TARGET DOC]" if omitted).
+
+Return ONLY a JSON array with this exact schema:
+[
+  {
+    "field": "Field or Clause Name",
+    "source": "Reference Document Name",
+    "status": "MATCH" or "ERROR",
+    "expectedValue": "Reference letters/numbers/spaces without punctuation",
+    "actualValue": "Target letters/numbers/spaces without punctuation",
+    "issue": "Description of letter/number/space discrepancy or '100% Exact Match'",
+    "fixSuggestion": "Exact corrected string (without punctuation) to insert into Target Document"
+  }
+]`;
+
+        const userPrompt = `${refPromptBlock}\n\n=== TARGET DOCUMENT TO VERIFY: ${targetDoc.label} ===\n${targetDoc.text}`;
+        const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${encodeURIComponent(apiKey)}`;
+
+        const res = await fetch(url, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            contents: [{ parts: [{ text: `${systemPrompt}\n\n${userPrompt}` }] }],
+            generationConfig: {
+              temperature: 0.0,
+              thinkingConfig: { thinkingBudget: 2048 },
+              responseMimeType: 'application/json'
+            }
+          })
         });
-      });
-      s.modeResults[modeId] = results;
-      renderAuditPopupResults();
-      renderAll();
+
+        const data = await res.json();
+        if (!res.ok || data.error) {
+          throw new Error(data.error?.message || `Gemini API Error (${res.status})`);
+        }
+
+        const rawJson = data.candidates?.[0]?.content?.parts?.[0]?.text || '[]';
+        const parsed = safeParseJsonLoose(rawJson);
+
+        if (Array.isArray(parsed)) {
+          aiChecks = parsed.map(item => {
+            const exp = stripPunctuationKeepSpaces(item.expectedValue ?? '');
+            const act = String(item.actualValue ?? '').includes('[MISSING')
+              ? '[MISSING IN TARGET DOC]'
+              : stripPunctuationKeepSpaces(item.actualValue ?? '');
+            const isExact = exp === act && exp.length > 0 && !act.includes('[MISSING');
+            return {
+              ...item,
+              expectedValue: exp,
+              actualValue: act,
+              fixSuggestion: stripPunctuationKeepSpaces(item.fixSuggestion || exp),
+              status: isExact ? 'MATCH' : 'ERROR',
+              issue: diagnoseLetterSpaceDiff(exp, act)
+            };
+          });
+        }
+      }
+
+      const merged = [];
+      const seenKeys = new Set();
+      for (const item of [...baselineChecks, ...aiChecks]) {
+        const exp = stripPunctuationKeepSpaces(item.expectedValue ?? '');
+        const act = String(item.actualValue ?? '').includes('[MISSING')
+          ? '[MISSING IN TARGET DOC]'
+          : stripPunctuationKeepSpaces(item.actualValue ?? '');
+        const dedupKey = `${normalizeLineSpaces(item.field).toLowerCase()}|${exp.toLowerCase()}`;
+        if (seenKeys.has(dedupKey)) continue;
+        seenKeys.add(dedupKey);
+
+        const isExact = exp === act && exp.length > 0 && !act.includes('[MISSING');
+        merged.push({
+          ...item,
+          expectedValue: exp,
+          actualValue: act,
+          fixSuggestion: stripPunctuationKeepSpaces(item.fixSuggestion || exp),
+          status: isExact ? 'MATCH' : 'ERROR',
+          issue: diagnoseLetterSpaceDiff(exp, act)
+        });
+      }
+
+      return merged;
     }
 
-    function closeAuditPopup() {
-      document.getElementById('auditPopupModal').classList.add('hidden');
-      renderAll();
-    }
-
-    function syncTargetDocFromPopup(val) {
-      const s = getActiveSet();
-      const targetKey = getActiveTargetDocKey(s);
-      s.docs[targetKey].text = val;
-      saveStateToStorage();
-    }
-
+    // =========================================================================
+    // 7. POP-UP AUDIT RENDERER, 1-CLICK COPY & LIVE AMENDMENT ENGINE
+    // =========================================================================
     function setAuditFilter(filter) {
       appState.auditFilter = filter;
       ['ALL', 'ERROR', 'MATCH'].forEach(f => {
         const btn = document.getElementById(`filterBtn_${f}`);
         if (btn) {
           btn.className = f === filter
-            ? 'px-3 py-1.5 rounded-lg text-xs font-extrabold bg-slate-800 text-white shadow'
-            : 'px-3 py-1.5 rounded-lg text-xs font-bold text-slate-400 hover:bg-slate-900';
+            ? 'px-3 py-1.5 rounded-lg text-xs font-extrabold bg-slate-800 text-white'
+            : `px-3 py-1.5 rounded-lg text-xs font-bold ${f === 'ERROR' ? 'text-rose-300' : f === 'MATCH' ? 'text-emerald-300' : 'text-slate-400'} hover:bg-slate-900`;
         }
       });
-      renderAuditPopupResults();
+      renderAuditFindings();
     }
 
-    function renderAuditPopupResults() {
+    function renderAuditFindings() {
       const s = getActiveSet();
-      const modeId = s.activeMode;
-      const results = (s.modeResults && s.modeResults[modeId]) || [];
-
+      const results = s.modeResults[s.activeMode] || [];
       const total = results.length;
       const matches = results.filter(r => r.status === 'MATCH').length;
-      const errors = results.filter(r => r.status === 'MISMATCH').length;
+      const errors = results.filter(r => r.status === 'ERROR').length;
       const pct = total > 0 ? Math.round((matches / total) * 100) : 0;
 
       document.getElementById('statTotalFields').textContent = total;
@@ -1503,165 +2049,201 @@ MANDATORY RULES:
       document.getElementById('statErrorsCount').textContent = errors;
       document.getElementById('statAccuracyPct').textContent = `${pct}%`;
 
-      const statusPill = document.getElementById('popupMasterStatus');
+      const statusBadge = document.getElementById('popupMasterStatus');
       if (total > 0 && errors === 0) {
-        statusPill.className = 'text-[11px] font-extrabold px-2.5 py-0.5 rounded bg-emerald-500/20 text-emerald-300 border border-emerald-500/40';
-        statusPill.textContent = '100% EXACT MATCH ✓';
+        statusBadge.textContent = '100% VERIFIED ✓';
+        statusBadge.className = 'text-[11px] font-mono font-bold px-2.5 py-0.5 rounded bg-emerald-500/20 text-emerald-300 border border-emerald-500/40';
+      } else if (errors > 0) {
+        statusBadge.textContent = `${errors} Error(s) Found`;
+        statusBadge.className = 'text-[11px] font-mono font-bold px-2.5 py-0.5 rounded bg-rose-500/20 text-rose-300 border border-rose-500/40';
       } else {
-        statusPill.className = 'text-[11px] font-bold px-2.5 py-0.5 rounded bg-rose-500/20 text-rose-300 border border-rose-500/40';
-        statusPill.textContent = `${errors} Error(s) Found`;
+        statusBadge.textContent = 'Ready';
+        statusBadge.className = 'text-[11px] font-mono px-2 py-0.5 rounded bg-slate-800 text-slate-300';
       }
 
-      const mismatches = results.filter(r => r.status === 'MISMATCH');
-      if (mismatches.length > 0) {
-        document.getElementById('correctionNoteDraft').value =
-          `AMENDMENT REQUIRED (${s.name} - ${modeId}):\n` +
-          mismatches.map((m, i) => `${i + 1}. [${m.fieldName}] Change "${m.targetValue}"  -->  "${m.expectedValue}"`).join('\n');
+      const errorItems = results.filter(r => r.status === 'ERROR');
+      const targetKey = getActiveTargetDocKey(s);
+      const targetLabel = s.docs[targetKey].label;
+      if (errorItems.length > 0) {
+        const lines = errorItems.map((e, i) => `${i + 1}. [${e.field} — vs ${e.source}]\n   CURRENT (WRONG): ${e.actualValue}\n   AMEND TO (100% EXACT): ${e.expectedValue}`);
+        document.getElementById('correctionNoteDraft').value = `AMENDMENT REQUEST FOR ${targetLabel.toUpperCase()} (${s.name}):\n\n${lines.join('\n\n')}`;
+      } else if (total > 0) {
+        document.getElementById('correctionNoteDraft').value = `ALL ${total} CHECKED FIELDS & CLAUSES MATCH 100% ON LETTERS, NUMBERS & SPACES (PUNCTUATION IGNORED). APPROVED FOR RELEASE.`;
       } else {
-        document.getElementById('correctionNoteDraft').value = 'All fields match 100% character-for-character and space-for-space!';
+        document.getElementById('correctionNoteDraft').value = '';
       }
 
-      let filtered = results;
-      if (appState.auditFilter === 'ERROR') filtered = results.filter(r => r.status === 'MISMATCH');
-      if (appState.auditFilter === 'MATCH') filtered = results.filter(r => r.status === 'MATCH');
+      const filtered = results
+        .map((item, idx) => ({ item, idx }))
+        .filter(({ item }) => appState.auditFilter === 'ALL' || item.status === appState.auditFilter);
 
       const listEl = document.getElementById('auditFindingsList');
+      if (!listEl) return;
       if (filtered.length === 0) {
-        listEl.innerHTML = `<div class="p-6 text-center text-xs text-slate-400 bg-slate-950 rounded-2xl border border-slate-800">No items under this filter.</div>`;
+        listEl.innerHTML = `<div class="p-8 text-center text-xs text-slate-400 bg-slate-950 rounded-2xl border border-slate-800">No items match this filter.</div>`;
         return;
       }
 
-      listEl.innerHTML = filtered.map(item => {
-        const isOk = item.status === 'MATCH';
+      listEl.innerHTML = filtered.map(({ item, idx }) => {
+        const isErr = item.status === 'ERROR';
         return `
-          <div class="p-4 rounded-2xl border ${isOk ? 'bg-emerald-950/15 border-emerald-500/30' : 'bg-rose-950/20 border-rose-500/40'}">
+          <div class="rounded-2xl border p-3.5 transition ${isErr ? 'bg-rose-950/20 border-rose-500/40' : 'bg-emerald-950/15 border-emerald-500/30'}">
             <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
               <div class="flex items-center gap-2">
-                <span>${isOk ? '✅' : '🚨'}</span>
-                <span class="text-xs font-extrabold text-white">${escapeHtml(item.fieldName)}</span>
-                <span class="text-[10px] font-mono px-2 py-0.5 rounded bg-slate-800 text-slate-300">${escapeHtml(item.sourceName)}</span>
+                <span class="text-xs font-extrabold px-2 py-0.5 rounded ${isErr ? 'bg-rose-500 text-white' : 'bg-emerald-500 text-slate-950'}">
+                  ${isErr ? '🚨 වැරදියි (ERROR)' : '✅ හරි (100% MATCH)'}
+                </span>
+                <span class="text-xs font-extrabold text-white">${escapeHtml(item.field)}</span>
+                <span class="text-[10px] font-mono px-2 py-0.5 rounded bg-slate-800 text-slate-300">${escapeHtml(item.source)}</span>
               </div>
+
               <div class="flex items-center gap-1.5">
-                <button type="button" onclick="copyExactText('${item.id}')" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-600 text-sky-300 font-bold text-[11px] transition" title="Copy 100% exact right string">
-                  📋 Copy Exact
+                <button type="button" onclick="copyExactField(${idx})" class="px-2.5 py-1 rounded-lg bg-sky-500/20 hover:bg-sky-500/30 border border-sky-500/40 text-sky-300 font-bold text-[11px] transition">
+                  📋 හරි එක Copy කරන්න
                 </button>
-                ${!isOk ? `
-                  <button type="button" onclick="applySingleFix('${item.id}')" class="px-2.5 py-1 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-extrabold text-[11px] transition">
+                ${isErr ? `
+                  <button type="button" onclick="applySingleAmendment(${idx})" class="px-2.5 py-1 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-extrabold text-[11px] transition">
                     ✨ Apply Fix
                   </button>
                 ` : ''}
               </div>
             </div>
 
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs font-mono mb-2">
-              <div class="bg-slate-950 p-2.5 rounded-xl border border-slate-800">
-                <span class="text-[10px] text-slate-400 block mb-1">100% RIGHT VALUE (REFERENCE):</span>
-                <div class="text-emerald-300 break-all">${formatVisibleWhitespace(item.expectedValue)}</div>
+            ${isErr ? `
+              <div class="grid grid-cols-1 md:grid-cols-2 gap-2.5 text-xs font-mono">
+                <div class="bg-slate-950 border border-rose-500/30 rounded-xl p-2.5">
+                  <span class="text-[10px] font-sans font-bold uppercase text-rose-400 block mb-1">වැරදි පෙළ (Current Target Text — Letter / Space Diff)</span>
+                  <div class="text-rose-200 break-all whitespace-pre-wrap">${highlightCharDiffHtml(item.actualValue, item.expectedValue)}</div>
+                </div>
+                <div class="bg-slate-950 border border-emerald-500/30 rounded-xl p-2.5">
+                  <div class="flex items-center justify-between mb-1">
+                    <span class="text-[10px] font-sans font-bold uppercase text-emerald-400">100% හරි පෙළ (Exact Required — Copy / Apply)</span>
+                    <button type="button" onclick="copyExactField(${idx})" class="text-[10px] font-sans font-extrabold px-2 py-0.5 rounded bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-300 border border-emerald-500/40">
+                      📋 Copy
+                    </button>
+                  </div>
+                  <div class="text-emerald-200 break-all whitespace-pre-wrap">${visualizeSpacesHtml(item.expectedValue)}</div>
+                </div>
               </div>
-              <div class="bg-slate-950 p-2.5 rounded-xl border border-slate-800">
-                <span class="text-[10px] text-slate-400 block mb-1">CURRENT VALUE IN YOUR DOC:</span>
-                <div class="break-all">${isOk ? `<span class="text-emerald-300">${formatVisibleWhitespace(item.targetValue)}</span>` : buildCharDiffHtml(item.targetValue || '', item.expectedValue || '')}</div>
+              <p class="text-[11px] text-rose-300 mt-2">⚠️ ${escapeHtml(item.issue)}</p>
+            ` : `
+              <div class="bg-slate-950/90 border border-emerald-500/20 rounded-xl px-3 py-2 font-mono text-xs text-emerald-200 break-all whitespace-pre-wrap">
+                ${visualizeSpacesHtml(item.expectedValue)}
               </div>
-            </div>
-
-            <p class="text-[11px] ${isOk ? 'text-emerald-200/80' : 'text-rose-200'}">${escapeHtml(item.reason)}</p>
+              <p class="text-[11px] text-emerald-300/90 mt-1.5">✅ ${escapeHtml(item.issue)}</p>
+            `}
           </div>
         `;
       }).join('');
     }
 
-    function copyExactText(itemId) {
+    function copyTextSafe(text, successMsg) {
+      if (!text) return;
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(() => {
+          showToast(successMsg, '📋');
+        }).catch(() => {
+          fallbackCopyExecCommand(text, successMsg);
+        });
+      } else {
+        fallbackCopyExecCommand(text, successMsg);
+      }
+    }
+
+    function fallbackCopyExecCommand(text, successMsg) {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.style.position = 'fixed';
+      ta.style.left = '-9999px';
+      document.body.appendChild(ta);
+      ta.select();
+      try {
+        document.execCommand('copy');
+        showToast(successMsg, '📋');
+      } catch {
+        showToast('Could not copy automatically.', '⚠️');
+      } finally {
+        document.body.removeChild(ta);
+      }
+    }
+
+    function copyExactField(idx) {
       const s = getActiveSet();
-      const item = ((s.modeResults && s.modeResults[s.activeMode]) || []).find(r => r.id === itemId);
+      const item = s.modeResults[s.activeMode]?.[idx];
       if (!item) return;
-      copyStringToClipboard(item.expectedValue);
-      showToast(`Copied 100% exact text: "${item.expectedValue}"`, '📋');
+      copyTextSafe(item.expectedValue, `Copied 100% exact text for "${item.field}"!`);
     }
 
     function copyAllVerifiedBlock() {
       const s = getActiveSet();
-      const results = (s.modeResults && s.modeResults[s.activeMode]) || [];
-      if (results.length === 0) return;
-      const block = results.map(r => `${r.fieldName}: ${r.expectedValue}`).join('\n');
-      copyStringToClipboard(block);
-      showToast('Copied all 100% verified exact fields to clipboard!', '📋');
+      const results = s.modeResults[s.activeMode] || [];
+      if (!results.length) return;
+      const text = results.map(r => `${r.field}: ${r.expectedValue}`).join('\n');
+      copyTextSafe(text, 'Copied all 100% verified text to clipboard!');
     }
 
-    function copyCorrectionNote() {
-      const ta = document.getElementById('correctionNoteDraft');
-      ta.select();
-      document.execCommand('copy');
-      showToast('Amendment list copied to clipboard!', '📋');
-    }
-
-    function applySingleFix(itemId) {
+    function applySingleAmendment(idx) {
       const s = getActiveSet();
-      const modeId = s.activeMode;
-      const targetKey = getActiveTargetDocKey(s);
-      const item = ((s.modeResults && s.modeResults[modeId]) || []).find(r => r.id === itemId);
+      const results = s.modeResults[s.activeMode] || [];
+      const item = results[idx];
       if (!item) return;
 
-      let text = s.docs[targetKey].text;
-      if (item.targetValue && item.targetValue !== 'MISSING' && text.includes(item.targetValue)) {
-        text = text.replace(item.targetValue, item.expectedValue);
+      const targetKey = getActiveTargetDocKey(s);
+      let docText = s.docs[targetKey].text;
+      const fixText = item.fixSuggestion || item.expectedValue;
+
+      if (item.actualValue && !item.actualValue.includes('[MISSING') && docText.includes(item.actualValue)) {
+        docText = docText.replace(item.actualValue, fixText);
       } else {
-        text = text + `\n${item.fieldName}: ${item.expectedValue}`;
+        docText = docText.trim() + `\n${item.field}: ${fixText}`;
       }
 
-      s.docs[targetKey].text = text;
-      item.targetValue = item.expectedValue;
+      s.docs[targetKey].text = docText;
+      const popEditor = document.getElementById('popupTargetEditor');
+      if (popEditor) popEditor.value = docText;
+      item.actualValue = fixText;
       item.status = 'MATCH';
-      item.issueType = 'EXACT_MATCH';
-      item.reason = 'Amended & verified 100% exact match.';
+      item.issue = diagnoseLetterSpaceDiff(item.expectedValue, fixText);
 
-      document.getElementById('popupTargetEditor').value = text;
-      renderAuditPopupResults();
-      renderAll();
-      showToast(`Fixed "${item.fieldName}" to 100% exact match!`, '✨');
+      renderModeWorkspace();
+      renderAuditFindings();
+      showToast(`Amended "${item.field}" with 100% exact text!`, '✨');
     }
 
     function applyAllSuggestedAmendments() {
       const s = getActiveSet();
-      const mismatches = ((s.modeResults && s.modeResults[s.activeMode]) || []).filter(r => r.status === 'MISMATCH');
-      if (mismatches.length === 0) {
-        showToast('Everything is already 100% matched!', '✅');
-        return;
-      }
-      mismatches.forEach(m => applySingleFix(m.id));
-      showToast(`Auto-amended all ${mismatches.length} discrepancies!`, '🎉');
-    }
-
-    // =========================================================================
-    // 7. WHITESPACE & DIFF RENDERERS + EXPORT UTILITIES
-    // =========================================================================
-    function formatVisibleWhitespace(str) {
-      if (!str) return '<span class="text-slate-600 italic">(empty)</span>';
-      return escapeHtml(str).replace(/ /g, '<span class="ws-dot">·</span>');
-    }
-
-    function buildCharDiffHtml(actual, expected) {
-      if (!actual || actual === 'MISSING') {
-        return `<span class="diff-err">[MISSING FROM DOCUMENT]</span>`;
-      }
-      const maxLen = Math.max(actual.length, expected.length);
-      let out = '';
-      for (let i = 0; i < maxLen; i++) {
-        const chA = actual[i];
-        const chE = expected[i];
-        if (chA === undefined) {
-          out += `<span class="diff-err" title="Missing character">∅</span>`;
-        } else {
-          const disp = chA === ' ' ? '<span class="ws-dot">·</span>' : escapeHtml(chA);
-          if (chA === chE) {
-            out += `<span class="text-slate-200">${disp}</span>`;
-          } else {
-            out += `<span class="diff-err" title="Expected: ${chE === ' ' ? 'SPACE' : (chE || 'END')}">${disp}</span>`;
-          }
+      const results = s.modeResults[s.activeMode] || [];
+      let count = 0;
+      for (let idx = 0; idx < results.length; idx++) {
+        if (results[idx].status === 'ERROR') {
+          applySingleAmendment(idx);
+          count++;
         }
       }
-      return out;
+      if (count > 0) {
+        showToast(`Applied all ${count} exact amendments!`, '🎉');
+      }
     }
 
+    function syncTargetDocFromPopup(val) {
+      const s = getActiveSet();
+      const targetKey = getActiveTargetDocKey(s);
+      s.docs[targetKey].text = val;
+      const mainTa = document.getElementById(`textarea_${targetKey}`);
+      if (mainTa) mainTa.value = val;
+      const counter = document.getElementById(`charCount_${targetKey}`);
+      if (counter) counter.textContent = `${val.length} chars`;
+    }
+
+    function copyCorrectionNote() {
+      const text = document.getElementById('correctionNoteDraft')?.value || '';
+      if (!text.trim()) return;
+      copyTextSafe(text, 'Copied Amendment / Correction list to clipboard!');
+    }
+
+    // =========================================================================
+    // 8. EXPORT TARGET DOCUMENT (.TXT, .DOC, .XLSX, PRINT/PDF)
+    // =========================================================================
     function exportTargetDoc(format) {
       const s = getActiveSet();
       const targetKey = getActiveTargetDocKey(s);
@@ -1670,29 +2252,35 @@ MANDATORY RULES:
         showToast('Target document is empty.', '⚠️');
         return;
       }
-      const safeName = `${s.name}_${s.activeMode}_${targetKey}`.replace(/[^a-zA-Z0-9_-]/g, '_');
+      const safeName = (s.name || 'Shipment_Doc').replace(/[^a-zA-Z0-9_-]/g, '_');
 
       if (format === 'txt') {
-        triggerDownload(new Blob([content], { type: 'text/plain;charset=utf-8' }), `${safeName}_100PCT.txt`);
+        triggerDownload(new Blob([content], { type: 'text/plain;charset=utf-8' }), `${safeName}_100_VERIFIED.txt`);
       } else if (format === 'doc') {
-        const html = `<html><head><meta charset="utf-8"></head><body style="font-family:'Courier New',monospace;white-space:pre-wrap;">${escapeHtml(content)}</body></html>`;
-        triggerDownload(new Blob([html], { type: 'application/msword' }), `${safeName}_100PCT.doc`);
+        const html = `<html><head><meta charset="utf-8"></head><body><pre style="font-family: 'Courier New', monospace; font-size: 11pt; white-space: pre-wrap;">${escapeHtml(content)}</pre></body></html>`;
+        triggerDownload(new Blob([html], { type: 'application/msword' }), `${safeName}_100_VERIFIED.doc`);
       } else if (format === 'xlsx') {
-        const rows = content.split(/\r?\n/).map(line => [line]);
-        const ws = XLSX.utils.aoa_to_sheet(rows);
+        const rows = content.split('\n').map(line => {
+          const idx = line.indexOf(':');
+          return idx > 0 ? [line.slice(0, idx).trim(), line.slice(idx + 1).trim()] : [line];
+        });
         const wb = XLSX.utils.book_new();
-        XLSX.utils.book_append_sheet(wb, ws, 'Verified_100Pct');
-        XLSX.writeFile(wb, `${safeName}_100PCT.xlsx`);
+        const ws = XLSX.utils.aoa_to_sheet(rows);
+        XLSX.utils.book_append_sheet(wb, ws, 'Verified_100');
+        XLSX.writeFile(wb, `${safeName}_100_VERIFIED.xlsx`);
       }
-      showToast(`Exported ${safeName}_100PCT.${format}`, '⬇️');
+      showToast(`Exported ${format.toUpperCase()} file!`, '⬇');
     }
 
     function printTargetDoc() {
       const s = getActiveSet();
       const targetKey = getActiveTargetDocKey(s);
-      const content = s.docs[targetKey].text;
-      document.getElementById('printArea').innerHTML = `<pre style="font-family:'Courier New',monospace;font-size:12px;white-space:pre-wrap;">${escapeHtml(content)}</pre>`;
+      const printArea = document.getElementById('printArea');
+      if (!printArea) return;
+      printArea.innerHTML = `<pre style="font-family: monospace; font-size: 11pt; white-space: pre-wrap;">${escapeHtml(s.docs[targetKey].text)}</pre>`;
+      printArea.classList.remove('hidden');
       window.print();
+      printArea.classList.add('hidden');
     }
 
     function triggerDownload(blob, filename) {
@@ -1706,152 +2294,160 @@ MANDATORY RULES:
       URL.revokeObjectURL(url);
     }
 
-    function copyStringToClipboard(text) {
-      const temp = document.createElement('textarea');
-      temp.value = text;
-      document.body.appendChild(temp);
-      temp.select();
-      document.execCommand('copy');
-      document.body.removeChild(temp);
+    // =========================================================================
+    // 9. DIFF & WHITESPACE VISUALIZATION HELPERS + SAMPLE DATA
+    // =========================================================================
+    function visualizeSpacesHtml(str) {
+      if (!str) return '';
+      return escapeHtml(str).replace(/ /g, '<span class="ws-dot">·</span>');
+    }
+
+    function highlightCharDiffHtml(actual, expected) {
+      if (!actual) return '';
+      if (actual.includes('[MISSING')) return `<span class="diff-err">${escapeHtml(actual)}</span>`;
+      let out = '';
+      const maxLen = Math.max(actual.length, expected.length);
+      for (let i = 0; i < maxLen; i++) {
+        const aCh = actual[i];
+        const eCh = expected[i];
+        if (aCh === undefined) {
+          out += `<span class="diff-err" title="Missing character">▯</span>`;
+        } else if (aCh !== eCh) {
+          const disp = aCh === ' ' ? '·' : escapeHtml(aCh);
+          out += `<span class="diff-err">${disp}</span>`;
+        } else {
+          out += aCh === ' ' ? '<span class="ws-dot">·</span>' : escapeHtml(aCh);
+        }
+      }
+      return out;
     }
 
     function escapeHtml(str) {
-      return String(str || '')
+      return String(str ?? '')
         .replace(/&/g, '&amp;')
         .replace(/</g, '&lt;')
         .replace(/>/g, '&gt;')
         .replace(/"/g, '&quot;');
     }
 
-    function showToast(msg, icon = 'ℹ️') {
+    function arrayBufferToBase64(buffer) {
+      let binary = '';
+      const bytes = new Uint8Array(buffer);
+      for (let i = 0; i < bytes.byteLength; i++) {
+        binary += String.fromCharCode(bytes[i]);
+      }
+      return btoa(binary);
+    }
+
+    function showToast(msg, icon = '✅') {
       const banner = document.getElementById('toastBanner');
+      if (!banner) return;
       document.getElementById('toastIcon').textContent = icon;
       document.getElementById('toastMsg').textContent = msg;
       banner.classList.remove('hidden');
       clearTimeout(window._toastTimer);
-      window._toastTimer = setTimeout(() => banner.classList.add('hidden'), 4200);
+      window._toastTimer = setTimeout(() => banner.classList.add('hidden'), 3800);
     }
 
-    async function fetchWithBackoff(url, options, retries = 3, delay = 1000) {
-      for (let i = 0; i < retries; i++) {
-        const res = await fetch(url, options);
-        if (res.ok) return res;
-        if (res.status === 429 || res.status >= 500) {
-          await new Promise(r => setTimeout(r, delay * Math.pow(2, i)));
-          continue;
-        }
-        return res;
-      }
-      throw new Error('API request failed after retries');
-    }
-
-    // =========================================================================
-    // 8. SAMPLE DATA LOADER
-    // =========================================================================
     function loadSampleShipmentData() {
-      appState.companyProfile = {
-        name: 'LANKA PREMIER MOTORS (PVT) LTD.',
-        address: 'NO. 245, GALLE ROAD, COLOMBO 03, SRI LANKA'
-      };
+      if (!appState.companyProfile.name) {
+        appState.companyProfile = {
+          name: 'LANKA PREMIER MOTORS (PVT) LTD.',
+          address: 'NO. 245, GALLE ROAD, COLOMBO 03, SRI LANKA'
+        };
+        try {
+          localStorage.setItem('shipcheck_permanent_company_v2', JSON.stringify(appState.companyProfile));
+        } catch {}
+      }
 
       const s = getActiveSet();
-      s.name = 'MV TOKYO TRADER V.104 - LC# 094526LC00188';
+      s.name = 'MV TOKYO TRADER - LC# 094526LC00188';
       s.inspectionAgency = 'JAAI';
 
-      s.docs.lc.fileName = 'LC_094526LC00188_Highlighted.pdf';
-      s.docs.lc.text =
-`40A: IRREVOCABLE DOCUMENTARY CREDIT
-==LC NUMBER: 094526LC00188==
-==APPLICANT: LANKA PREMIER MOTORS (PVT) LTD.==
-==ADDRESS: NO. 245, GALLE ROAD, COLOMBO 03, SRI LANKA==
-==BENEFICIARY: NIPPON AUTO EXPORT CO., LTD.==
-==DESCRIPTION: ONE (1) UNIT USED TOYOTA PRIUS HYBRID CAR==
-==PORT OF LOADING: YOKOHAMA, JAPAN==
-==PORT OF DISCHARGE: COLOMBO, SRI LANKA==
-==TOTAL AMOUNT: JPY 2,450,000 CIF COLOMBO==
-47A: STANDARD UCP 600 CLAUSES APPLY (UN-HIGHLIGHTED BOILERPLATE IGNORED)`;
-      s.docs.lc.highlightedText = parseInlineHighlights(s.docs.lc.text);
-
-      s.docs.pi.fileName = 'Proforma_Invoice_PI00188.pdf';
-      s.docs.pi.text =
-`LC NUMBER: 094526LC00188
-BUYER / APPLICANT: LANKA PREMIER MOTORS (PVT) LTD
-ADDRESS: NO. 245, GALLE ROAD, COLOMBO 03, SRI LANKA
-SELLER / BENEFICIARY: NIPPON AUTO EXPORT CO.,LTD
-DESCRIPTION: ONE (1) UNIT USED TOYOTA PRIUS HYBRID CAR
-TOTAL AMOUNT: JPY 2,450,000 CIF COLOMBO`;
-
-      s.docs.inspection.fileName = 'JAAI_Certificate_JP99281.pdf';
-      s.docs.inspection.text =
-`INSPECTION AGENCY: JAAI
+      s.docs.lc.text = `40A: IRREVOCABLE
+20: 094526LC00188
+59: ==LANKA PREMIER MOTORS (PVT) LTD.
+NO. 245, GALLE ROAD, COLOMBO 03, SRI LANKA==
+44E: ==NAGOYA PORT, JAPAN==
+44F: ==COLOMBO PORT, SRI LANKA==
+45A: ==01 UNIT USED TOYOTA PRIUS HYBRID CAR
 CHASSIS NO: ZVW51-6084921
 ENGINE NO: 2ZR-B491022
-FIRST REGISTRATION: 2022/08
-HS CODE: 8703.40.20`;
+YEAR: 2022 / HS CODE: 8703.40.20==
+46A: ==COMMERCIAL INVOICE, FULL SET 3/3 ORIGINAL BILLS OF LADING, JAAI INSPECTION CERTIFICATE==`;
 
-      s.docs.ec.fileName = 'Japanese_Export_Certificate.jpg';
-      s.docs.ec.text =
-`輸出抹消仮登録証明書
+      s.docs.lc.extractedHighlights = `LANKA PREMIER MOTORS (PVT) LTD.
+NO. 245, GALLE ROAD, COLOMBO 03, SRI LANKA
+NAGOYA PORT, JAPAN
+COLOMBO PORT, SRI LANKA
+01 UNIT USED TOYOTA PRIUS HYBRID CAR
+CHASSIS NO: ZVW51-6084921
+ENGINE NO: 2ZR-B491022
+YEAR: 2022 / HS CODE: 8703.40.20
+COMMERCIAL INVOICE, FULL SET 3/3 ORIGINAL BILLS OF LADING, JAAI INSPECTION CERTIFICATE`;
+
+      s.docs.pi.text = `PROFORMA INVOICE NO: PI-2026-884
+BUYER: LANKA PREMIER MOTORS (PVT)LTD.
+ADDRESS: NO. 245, GALLE ROAD, COLOMBO 03, SRI LANKA
+PORT OF LOADING: NAGOYA PORT, JAPAN
+PORT OF DISCHARGE: COLOMBO PORT, SRI LANKA
+DESCRIPTION: 01 UNIT USED TOYOTA PRIUS HYBRID CAR
+CHASSIS NO: ZVW51-6084912
+ENGINE NO: 2ZR-B491022
+YEAR: 2022 / HS CODE: 8703.40.20
+TERMS: CIF COLOMBO - LC NO. 094526LC00188`;
+
+      s.docs.inspection.text = `JAAI PRE-EXPORT INSPECTION CERTIFICATE
+CERTIFICATE NO: JAAI-TYO-2026-44109
+CHASSIS NO: ZVW51-6084921
+ENGINE NO: 2ZR-B491022
+MANUFACTURE YEAR: 2022
+ODOMETER: 24,510 KM
+INSPECTION RESULT: PASSED`;
+
+      s.docs.ec.japaneseRawText = `輸出予定届出証明書
 車台番号: ZVW51-6084921
-原動機の型式: 2ZR-B491022
-初度登録年月: 令和4年8月 (2022/08)
-車名: トヨタ プリウス`;
-      s.docs.ec.translatedText =
-`CHASSIS NO: ZVW51-6084921
-ENGINE NO: 2ZR-B491022
-FIRST REGISTRATION: 2022/08
-MAKER / MODEL: TOYOTA PRIUS`;
-
-      s.docs.hbl.fileName = 'Draft_HBL_YOKCMB8821.pdf';
-      s.docs.hbl.text =
-`SHIPPER: NIPPON AUTO EXPORT CO., LTD.
-CONSIGNEE: LANKA PREMIER MOTORS (PVT) LTD.
-ADDRESS: NO. 245, GALLE ROAD, COLOMBO 03, SRI LANKA
-VESSEL / VOYAGE: MV TOKYO TRADER V.104
-PORT OF LOADING: YOKOHAMA, JAPAN
-PORT OF DISCHARGE: COLOMBO, SRI LANKA
+原動機の型式: 2ZR
+初度登録年月: 令和4年5月 (2022)`;
+      s.docs.ec.text = `EXPORT CERTIFICATE (TRANSLATED FROM JAPANESE)
 CHASSIS NO: ZVW51-6084921
-ENGINE NO: 2ZR-B491022`;
+ENGINE MODEL: 2ZR
+FIRST REGISTRATION YEAR: 2022`;
 
-      s.docs.obl.fileName = 'Original_BL_YOKCMB8821.pdf';
-      s.docs.obl.text =
-`SHIPPER: NIPPON AUTO EXPORT CO., LTD.
+      s.docs.obl.text = `ORIGINAL BILL OF LADING
+B/L NO: NYKS774829100
 CONSIGNEE: LANKA PREMIER MOTORS (PVT) LTD.
-ADDRESS: NO. 245, GALLE ROAD, COLOMBO 03, SRI LANKA
-VESSEL / VOYAGE: MV TOKYO TRADER V.104
-PORT OF LOADING: YOKOHAMA, JAPAN
-PORT OF DISCHARGE: COLOMBO, SRI LANKA
-CHASSIS NO: ZVW51-6084921
-ENGINE NO: 2ZR-B491022`;
-
-      s.docs.master.fileName = 'Prepared_Final_Shipping_Doc.xlsx';
-      s.docs.master.text =
-`LC NUMBER: 094526LC00188
-SHIPPER: NIPPON AUTO EXPORT CO.,LTD
-CONSIGNEE: LANKA PREMIER MOTORS (PVT) LTD.
-ADDRESS: NO. 245, GALLE ROAD, COLOMBO 03, SRI LANKA
-VESSEL / VOYAGE: MV TOKYO TRADER V.104
-PORT OF LOADING: YOKOHAMA, JAPAN
-PORT OF DISCHARGE: COLOMBO, SRI LANKA
-MAKER / MODEL: TOYOTA PRIUS
+NO. 245, GALLE ROAD, COLOMBO 03, SRI LANKA
+PORT OF LOADING: NAGOYA PORT, JAPAN
+PORT OF DISCHARGE: COLOMBO PORT, SRI LANKA
+DESCRIPTION: 01 UNIT USED TOYOTA PRIUS HYBRID CAR
 CHASSIS NO: ZVW51-6084921
 ENGINE NO: 2ZR-B491022
-FIRST REGISTRATION: 2022/08
-HS CODE: 8703.40.20
-DESCRIPTION: ONE (1) UNIT USED TOYOTA PRIUS HYBRID CAR
-TOTAL AMOUNT: JPY 2,450,000 CIF COLOMBO`;
+GROSS WEIGHT: 1,380.00 KGS`;
 
-      s.docs.bluesheet.fileName = 'Blue_Sheet_Final.pdf';
-      s.docs.bluesheet.text =
-`LC NUMBER: 094526LC00188
-CONSIGNEE: LANKA PREMIER MOTORS (PVT) LTD.
+      s.docs.master.text = `SHIPPING MASTER FINAL DOCUMENT
+CONSIGNEE: LANKA PREMIER MOTORS (PVT)LTD.
 ADDRESS: NO. 245, GALLE ROAD, COLOMBO 03, SRI LANKA
-VESSEL / VOYAGE: MV TOKYO TRADER V.104
+LC NO: 094526LC00188
+PORT OF LOADING: NAGOYA PORT, JAPAN
+PORT OF DISCHARGE: COLOMBO PORT, SRI LANKA
+DESCRIPTION: 01 UNIT USED TOYOTA PRIUS HYBRID CAR
+CHASSIS NO: ZVW51-6084912
+ENGINE NO: 2ZR-B491022
+YEAR: 2022 / HS CODE: 8703.40.20
+GROSS WEIGHT: 1,380.00 KGS`;
+
+      s.docs.bluesheet.text = `BLUE SHEET SUMMARY
+APPLICANT: LANKA PREMIER MOTORS (PVT) LTD.
+NO. 245, GALLE ROAD, COLOMBO 03, SRI LANKA
+B/L NO: NYKS774829100
+LC NO: 094526LC00188
 CHASSIS NO: ZVW51-6084921
-ENGINE NO: 2ZR-B491022`;
+PORT OF LOADING: NAGOYA PORT, JAPAN
+PORT OF DISCHARGE: COLOMBO PORT, SRI LANKA`;
 
       renderAll();
-      showToast('Sample data loaded across all Free-Switch Tabs + Highlighted L/C + Company Profile!', '⚡');
+      showToast('Loaded sample shipment with deliberate space & chassis discrepancies — click Run 100% Precision Check!', '⚡');
     }
   </script>
 </body>
